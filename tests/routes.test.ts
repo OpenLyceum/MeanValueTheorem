@@ -69,7 +69,24 @@ describe("mean value theorem", () => {
     expect(hypothesisOn(graphFor("corner"), 0.5, 2)).toBe("applies");
     // A jump at the right end still breaks continuity on the closed interval.
     expect(hypothesisOn(graphFor("jump"), 0, 1)).toBe("continuity");
+    expect(hypothesisOn(graphFor("jump"), 1, 2)).toBe("applies");
+    expect(matches(graphFor("jump"), 1, 2)).toBe("all");
   });
+});
+
+it("finds sine matches within the first and last search cells", () => {
+  for (const [a, b] of [
+    [1.35, 4],
+    [6.1, 6.65],
+  ] as const) {
+    const c = Math.acos((Math.sin(b) - Math.sin(a)) / (b - a));
+    const expected = [c, 2 * Math.PI - c, 2 * Math.PI + c].filter((x) => a < x && x < b);
+    const solutions = matches(graphFor("sine"), a, b);
+    expect(solutions).toHaveLength(2);
+    for (const [i, x] of expected.entries()) {
+      expect(solutions[i]).toBeCloseTo(x, 10);
+    }
+  }
 });
 
 describe("model", () => {

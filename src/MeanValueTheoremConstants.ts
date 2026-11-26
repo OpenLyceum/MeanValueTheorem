@@ -68,6 +68,9 @@ export const MATCH_TOLERANCE = 0.1;
 /** Time controls move in 0.05 s steps; a mark this close also counts (s). */
 export const MATCH_HALF_STEP = 0.025;
 
+/** Number of derivative samples spanning the interval when locating matches. */
+export const MATCH_SAMPLES = 2000;
+
 /** Minimum gap between checkpoints (s). */
 export const MINIMUM_GAP = 0.5;
 

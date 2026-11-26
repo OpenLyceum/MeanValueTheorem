@@ -7,9 +7,9 @@
   "a11y": {
     "drive": {
       "screenSummary": {
-        "playArea": "Un graphe position-temps avec les points de contrôle a et b, leur sécante et une tangente mobile, un graphe de vitesse dessous et la voiture sur sa route.",
+        "playArea": "Un graphe position-temps avec les points de contrôle a et b, leur sécante et une tangente mobile, un graphe de vitesse algébrique dessous et la voiture sur sa route.",
         "controlArea": "Choisissez un trajet, faites glisser les points de contrôle, lancez ou faites glisser le temps, marquez un instant ou révélez toutes les solutions.",
-        "interactionHint": "Trouvez un instant entre les points de contrôle où la vitesse égale la vitesse moyenne."
+        "interactionHint": "Trouvez un instant entre les points de contrôle où la vitesse algébrique égale sa moyenne."
       }
     },
     "whenItApplies": {
@@ -34,8 +34,8 @@
     "moveCarHelp": "Utilisez Gauche et Droite ou A et D pour déplacer la voiture. Maintenez Maj pour avancer par petits pas.",
     "time": "Temps (s)",
     "position": "Position (m)",
-    "speed": "Vitesse instantanée",
-    "average": "Vitesse moyenne",
+    "speed": "Vitesse algébrique instantanée",
+    "average": "Vitesse algébrique moyenne",
     "undefined": "non défini",
     "play": "Lecture",
     "pause": "Pause",
@@ -57,13 +57,13 @@
     "custom": "Votre trajet : faites glisser les points",
     "routePoint": "Point du trajet au temps",
     "newChallenge": "Nouveau défi",
-    "challengePrompt": "Marquez un instant où la vitesse égale la vitesse moyenne.",
+    "challengePrompt": "Marquez un instant où la vitesse algébrique égale sa moyenne.",
     "near": "Une correspondance se trouve à moins d’un demi-pas de la marque.",
     "function": "Fonction",
     "x": "x",
-    "averageLine": "Sécante entre points de contrôle : vitesse moyenne",
+    "averageLine": "Sécante entre points de contrôle : vitesse algébrique moyenne",
     "tangentLine": "Tangente",
-    "speedAxis": "Vitesse (m/s)",
+    "speedAxis": "Vitesse algébrique (m/s)",
     "applies": "Aucune",
     "appliesExplanation": "Les deux hypothèses sont vérifiées sur [a, b] : un c de (a, b) doit avoir f′(c) égal à la pente de la sécante.",
     "continuityExplanation": "f n’est pas continue en x = {{x}}, dans [a, b].",

@@ -7,9 +7,9 @@
   "a11y": {
     "drive": {
       "screenSummary": {
-        "playArea": "Una gráfica posición-tiempo con los puntos de control a y b, su secante y una tangente móvil, una gráfica de rapidez debajo y el coche en su carretera.",
+        "playArea": "Una gráfica posición-tiempo con los puntos de control a y b, su secante y una tangente móvil, una gráfica de velocidad debajo y el coche en su carretera.",
         "controlArea": "Elige una ruta, arrastra los puntos de control, reproduce o arrastra el tiempo, marca un instante o revela todas las soluciones.",
-        "interactionHint": "Encuentra un instante entre los puntos de control en que la rapidez iguala la rapidez media."
+        "interactionHint": "Encuentra un instante entre los puntos de control en que la velocidad iguala la velocidad media."
       }
     },
     "whenItApplies": {
@@ -57,11 +57,11 @@
     "custom": "Tu ruta: arrastra los puntos",
     "routePoint": "Punto de la ruta en el tiempo",
     "newChallenge": "Nuevo reto",
-    "challengePrompt": "Marca un instante en que la rapidez sea igual a la rapidez media.",
+    "challengePrompt": "Marca un instante en que la velocidad sea igual a la velocidad media.",
     "near": "Hay una coincidencia a menos de medio paso de la marca.",
     "function": "Función",
     "x": "x",
-    "averageLine": "Secante entre puntos de control: rapidez media",
+    "averageLine": "Secante entre puntos de control: velocidad media",
     "tangentLine": "Tangente",
     "speedAxis": "Rapidez (m/s)",
     "applies": "Ninguna",

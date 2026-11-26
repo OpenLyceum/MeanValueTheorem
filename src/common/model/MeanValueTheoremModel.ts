@@ -6,6 +6,7 @@ import {
   DEFAULT_KNOTS as defaultKnots,
   MATCH_HALF_STEP as halfStep,
   KNOT_SPACING as knotSpacing,
+  MATCH_SAMPLES,
   MINIMUM_GAP as minimumGap,
   MATCH_TOLERANCE as tolerance,
   tripDuration,
@@ -47,7 +48,7 @@ export type Graph = {
 /**
  * Tangents for a cubic Hermite curve through the knots (Fritsch–Butland): a harmonic mean of
  * neighbouring slopes, or zero at a turning knot, so the route never overshoots a knot and
- * its speed stays continuous. The car may turn back, which makes Rolle's case possible.
+ * its velocity stays continuous. The car may turn back, which makes Rolle's case possible.
  */
 function tangents(knots: readonly number[]): number[] {
   const slopes = knots.slice(1).map((y, i) => (y - (knots[i] ?? 0)) / knotSpacing);
@@ -202,11 +203,29 @@ export function secantSlope(graph: Graph, a: number, b: number): number | null {
  * @internal Exported for unit tests; not part of the application API.
  */
 export function hypothesisOn(graph: Graph, a: number, b: number): Hypothesis {
-  const inside = (x: number, closed: boolean) => (closed ? a <= x && x <= b : a < x && x < b);
-  if (graph.breaks.some(({ x, kind }) => (kind === "jump" || kind === "pole") && inside(x, true))) {
+  // The jump example takes its right-hand value at the break, so continuity
+  // on the interval is lost only when the interval also approaches it from the left.
+  if (
+    graph.breaks.some(({ x, kind }) => (kind === "jump" && a < x && x <= b) || (kind === "pole" && a <= x && x <= b))
+  ) {
     return "continuity";
   }
-  return graph.breaks.some(({ x }) => inside(x, false)) ? "differentiability" : "applies";
+  return graph.breaks.some(({ x }) => a < x && x < b) ? "differentiability" : "applies";
+}
+
+function bisectMatch(gap: (x: number) => number | null, low: number, high: number, initialGap: number): number {
+  let left = low;
+  let right = high;
+  for (let k = 0; k < 50; k++) {
+    const middle = left + (right - left) / 2;
+    const gMiddle = gap(middle) ?? 0;
+    if (initialGap * gMiddle <= 0) {
+      right = middle;
+    } else {
+      left = middle;
+    }
+  }
+  return left + (right - left) / 2;
 }
 
 /**
@@ -217,45 +236,41 @@ export function hypothesisOn(graph: Graph, a: number, b: number): Hypothesis {
  */
 export function matches(graph: Graph, a: number, b: number): "all" | readonly number[] {
   const slope = secantSlope(graph, a, b);
-  if (slope === null) {
+  if (slope === null || a >= b) {
     return [];
   }
   const gap = (x: number) => {
     const value = graph.df(x);
     return value === null || !Number.isFinite(value) ? null : value - slope;
   };
-  const samples = 2000;
   const found: number[] = [];
-  let flat = true;
-  for (let i = 1; i < samples; i++) {
-    const low = a + ((b - a) * (i - 1)) / samples;
-    const high = a + ((b - a) * i) / samples;
-    const gLow = gap(low);
-    const gHigh = gap(high);
-    const broken = graph.breaks.some(({ x }) => low <= x && x <= high);
-    if (gHigh === null || broken) {
-      flat = false;
-      continue;
-    }
-    flat &&= Math.abs(gHigh) < 1e-9;
-    if (gLow === null || i === 1) {
-      continue;
-    }
-    if (gLow === 0) {
-      found.push(low);
-    } else if (gLow * gHigh < 0) {
-      let left = low;
-      let right = high;
-      for (let k = 0; k < 50; k++) {
-        const middle = (left + right) / 2;
-        const gMiddle = gap(middle) ?? 0;
-        if ((gap(left) ?? 0) * gMiddle <= 0) {
-          right = middle;
-        } else {
-          left = middle;
-        }
+  const split = [a, ...graph.breaks.map(({ x }) => x).filter((x) => a < x && x < b), b].sort((x, y) => x - y);
+  let flat = split.length === 2;
+  const toward = (x: number, interior: number) =>
+    gap(x) === null ? x + Math.sign(interior - x) * Number.EPSILON * Math.max(1, Math.abs(x)) : x;
+  for (let part = 1; part < split.length; part++) {
+    const from = split[part - 1] ?? a;
+    const to = split[part] ?? b;
+    const start = toward(from, to);
+    const end = toward(to, from);
+    const count = Math.max(2, Math.ceil((MATCH_SAMPLES * (to - from)) / (b - a)));
+    let low = start;
+    let gLow = gap(low);
+    for (let i = 1; i <= count; i++) {
+      const high = i === count ? end : start + ((end - start) * i) / count;
+      const gHigh = gap(high);
+      flat &&= gHigh !== null && Math.abs(gHigh) < 1e-9;
+      const root =
+        gLow === 0
+          ? low
+          : gLow !== null && gHigh !== null && gLow * gHigh < 0
+            ? bisectMatch(gap, low, high, gLow)
+            : null;
+      if (root !== null && from < root && root < to) {
+        found.push(root);
       }
-      found.push((left + right) / 2);
+      low = high;
+      gLow = gHigh;
     }
   }
   return flat ? "all" : found;
@@ -370,7 +385,7 @@ export class MeanValueTheoremModel implements TModel {
     }
   }
 
-  /** A random, visibly curved route: find a time when the speed equals the average. */
+  /** A random, visibly curved route: find a time when the velocity equals the average. */
   public newChallenge(): void {
     let knots: number[];
     do {
