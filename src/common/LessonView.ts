@@ -35,7 +35,7 @@ import {
   VBox,
 } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
-import { ScreenSummaryContent, ScreenView } from "scenerystack/sim";
+import { ScreenView } from "scenerystack/sim";
 import {
   Checkbox,
   ComboBox,
@@ -53,6 +53,7 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "./MeanValueTheoremButtonOptions.js";
 import { MeanValueTheoremPanel } from "./MeanValueTheoremPanel.js";
+import { MeanValueTheoremScreenSummaryContent } from "./MeanValueTheoremScreenSummaryContent.js";
 
 type StringSource = string | ReadOnlyProperty<string>;
 type Paint = Rectangle["fill"];
@@ -491,6 +492,8 @@ export class Plot extends Node {
     );
   }
 
+  // Click-or-drag anywhere on the plot is pointer-only: callers bind it to a quantity whose
+  // control-panel slider (e.g. the x / time slider) already owns the keyboard path.
   public onDrag(callback: (x: number, y: number, start: boolean) => void): void {
     const input = new Rectangle(0, 0, this.widthInPixels, this.heightInPixels, {
       fill: "transparent",
@@ -671,12 +674,7 @@ export class LessonView extends ScreenView {
 
   public constructor(options: LessonOptions) {
     super({
-      screenSummaryContent: new ScreenSummaryContent({
-        playAreaContent: options.playDescription,
-        controlAreaContent: options.controlDescription,
-        currentDetailsContent: options.details,
-        interactionHintContent: options.hint,
-      }),
+      screenSummaryContent: new MeanValueTheoremScreenSummaryContent(options),
     });
     this.plot = new Plot(layout.plotWidth, options.plotHeight ?? layout.plotHeight);
     const title = text(options.title, 34, 920, true);
