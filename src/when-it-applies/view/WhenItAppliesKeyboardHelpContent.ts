@@ -1,15 +1,16 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
+  MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
 } from "scenerystack/scenery-phet";
-import { CarKeyboardHelpSection } from "../../common/CarKeyboardHelpSection.js";
 
 export class WhenItAppliesKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     super(
-      [new BasicActionsKeyboardHelpSection()],
-      [new SliderControlsKeyboardHelpSection(), new CarKeyboardHelpSection()],
+      [new MoveDraggableItemsKeyboardHelpSection(), new SliderControlsKeyboardHelpSection()],
+      [new ComboBoxKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
     );
   }
 }

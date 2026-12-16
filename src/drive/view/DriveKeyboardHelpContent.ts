@@ -1,5 +1,6 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
   TimeControlsKeyboardHelpSection,
@@ -16,7 +17,7 @@ export class DriveKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
         new SliderControlsKeyboardHelpSection(),
         new CarKeyboardHelpSection(),
       ],
-      [new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
+      [new ComboBoxKeyboardHelpSection(), new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
     );
   }
 }

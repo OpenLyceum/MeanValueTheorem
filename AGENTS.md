@@ -31,6 +31,7 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 
 - `memory-leak:PlotHandle` — file-private drag handle inside the plot/lesson view; not exported for `describeDisposalLeaks`.
 - `.github/workflows/ci.yml` enables Baton's browser regression job for the Chromium pilot.
+- `skill:keyboard-help-sections`: `WhenItAppliesScreen` shares `src/common/MeanValueTheoremView.ts` with `DriveScreen`; only `DriveScreen` (`model.mode === "drive"`) builds `TimeControlNode`.
 
 ## Testing
 
