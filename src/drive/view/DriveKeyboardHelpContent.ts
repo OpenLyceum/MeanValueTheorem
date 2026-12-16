@@ -2,6 +2,7 @@ import {
   BasicActionsKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
+  TimeControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
 } from "scenerystack/scenery-phet";
 import { CarKeyboardHelpSection } from "../../common/CarKeyboardHelpSection.js";
@@ -15,7 +16,7 @@ export class DriveKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
         new SliderControlsKeyboardHelpSection(),
         new CarKeyboardHelpSection(),
       ],
-      [new BasicActionsKeyboardHelpSection()],
+      [new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
     );
   }
 }

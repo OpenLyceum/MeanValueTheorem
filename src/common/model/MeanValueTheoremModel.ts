@@ -1,6 +1,7 @@
 import { BooleanProperty, NumberProperty, Property } from "scenerystack/axon";
 import { dotRandom, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
+import { TimeSpeed } from "scenerystack/scenery-phet";
 import {
   BOUND_STEP as boundStep,
   DEFAULT_KNOTS as defaultKnots,
@@ -277,7 +278,13 @@ export function matches(graph: Graph, a: number, b: number): "all" | readonly nu
 }
 
 export class MeanValueTheoremModel implements TModel {
-  public readonly timer = new TimeModel();
+  public readonly timer = new TimeModel({
+    timeSpeedMultipliers: new Map([
+      [TimeSpeed.FAST, 2],
+      [TimeSpeed.NORMAL, 1],
+      [TimeSpeed.SLOW, 0.25],
+    ]),
+  });
   public readonly graph: Property<GraphId>;
   /** The checkpoints a < b. */
   public readonly interval: Property<readonly [number, number]>;
@@ -307,6 +314,12 @@ export class MeanValueTheoremModel implements TModel {
       const [a, b] = this.interval.value;
       // Off-centre, so the point does not start on a break in the middle of [a, b].
       this.point.value = this.mode === "drive" ? 0 : roundSymmetric((a + 0.3 * (b - a)) * 20) / 20;
+    });
+    // Play at the end of the trip starts it over.
+    this.timer.isPlayingProperty.lazyLink((playing) => {
+      if (playing && this.mode === "drive" && this.timer.timeProperty.value >= tripDuration) {
+        this.timer.timeProperty.value = 0;
+      }
     });
     // A new interval asks a new question.
     this.interval.lazyLink(() => {
@@ -399,8 +412,9 @@ export class MeanValueTheoremModel implements TModel {
     this.challenge.value = true;
   }
 
+  /** Moves the clock by dt (negative steps back), clamped to the trip. Stops at the end. */
   public stepOnce(dt: number): void {
-    const time = Math.min(tripDuration, this.timer.timeProperty.value + dt);
+    const time = Math.max(0, Math.min(tripDuration, this.timer.timeProperty.value + dt));
     this.timer.timeProperty.value = time;
     if (time === tripDuration) {
       this.timer.isPlayingProperty.value = false;
@@ -409,7 +423,7 @@ export class MeanValueTheoremModel implements TModel {
 
   public step(dt: number): void {
     if (this.mode === "drive" && this.timer.isPlayingProperty.value) {
-      this.stepOnce(dt);
+      this.stepOnce(dt * this.timer.speedMultiplier);
     }
   }
 

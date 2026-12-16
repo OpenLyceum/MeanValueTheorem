@@ -1,3 +1,4 @@
+import { TimeSpeed } from "scenerystack/scenery-phet";
 import { describe, expect, it } from "vitest";
 import {
   functions,
@@ -135,5 +136,25 @@ describe("model", () => {
     expect(model.challenge.value).toBe(true);
     expect(model.solutions).not.toBe("all");
     model.dispose();
+  });
+});
+
+describe("drive clock", () => {
+  it("steps back to zero, scales Play by the speed, and restarts at the end", () => {
+    const model = new MeanValueTheoremModel("drive");
+    try {
+      model.stepOnce(-0.1);
+      expect(model.timer.timeProperty.value).toBe(0);
+      model.timer.timeSpeedProperty.value = TimeSpeed.SLOW;
+      model.timer.isPlayingProperty.value = true;
+      model.step(1);
+      expect(model.timer.timeProperty.value).toBeCloseTo(0.25);
+      model.stepOnce(1e6);
+      expect(model.timer.isPlayingProperty.value).toBe(false);
+      model.timer.isPlayingProperty.value = true;
+      expect(model.timer.timeProperty.value).toBe(0);
+    } finally {
+      model.dispose();
+    }
   });
 });

@@ -4,6 +4,7 @@ import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import { Circle, DragListener, KeyboardDragListener, Line, Node, Rectangle } from "scenerystack/scenery";
+import { TimeControlNode } from "scenerystack/scenery-phet";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../MeanValueTheoremColors.js";
 import { MAIN_PLOT_HEIGHT, ROAD_WIDTH, SPEED_PLOT_HEIGHT } from "../MeanValueTheoremConstants.js";
@@ -23,6 +24,10 @@ import {
   text,
 } from "./LessonView.js";
 import {
+  FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
+  TIME_CONTROL_SPEED_RADIO_OPTIONS,
+} from "./MeanValueTheoremButtonOptions.js";
+import {
   functions,
   type Graph,
   type GraphId,
@@ -37,6 +42,8 @@ import {
 
 // Each arrow-key press moves a custom route point by this many metres (Shift: a quarter).
 const KNOT_KEY_STEP = 4;
+// Each step button moves the clock this many seconds.
+const STEP_SECONDS = 0.1;
 const CAR_KEYBOARD_STEP_METRES = 4;
 // Each arrow-key press moves a checkpoint by this fraction of the window (Shift: a quarter).
 const BOUND_KEY_FRACTION = 0.025;
@@ -208,25 +215,29 @@ export class MeanValueTheoremView extends LessonView {
     });
     let controls: Node;
     if (drive) {
-      const play = computed([model.timer.isPlayingProperty], () =>
-        model.timer.isPlayingProperty.value ? strings.pauseStringProperty.value : strings.playStringProperty.value,
-      );
+      // Step buttons move by the same 0.1 s as before; the speed only scales Play.
+      const timeControl = new TimeControlNode(model.timer.isPlayingProperty, {
+        timeSpeedProperty: model.timer.timeSpeedProperty,
+        timeSpeeds: [...model.timer.timeSpeeds],
+        ...TIME_CONTROL_SPEED_RADIO_OPTIONS,
+        playPauseStepButtonOptions: {
+          ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
+          includeStepBackwardButton: true,
+          stepForwardButtonOptions: {
+            ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.stepForwardButtonOptions,
+            listener: () => model.stepOnce(STEP_SECONDS),
+          },
+          stepBackwardButtonOptions: {
+            ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.stepBackwardButtonOptions,
+            listener: () => model.stepOnce(-STEP_SECONDS),
+          },
+        },
+      });
       controls = column(
         graphBox,
         text(intervalReadout, 15, 292),
         slider(strings.timeStringProperty, point, 0, tripDuration, 2, undefined, 0.05),
-        row(
-          button(play, () => {
-            if (!model.timer.isPlayingProperty.value && point.value === tripDuration) {
-              point.value = 0;
-            }
-            model.timer.isPlayingProperty.value = !model.timer.isPlayingProperty.value;
-          }),
-          button(strings.stepStringProperty, () => {
-            model.timer.isPlayingProperty.value = false;
-            model.stepOnce(0.1);
-          }),
-        ),
+        timeControl,
         text(valueReadout, 15),
         text(averageReadout, 16, 292, true),
         text(slopeReadout, 15),

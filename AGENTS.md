@@ -8,7 +8,7 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 
 - **Drive:** a car's position against time, chosen from the route list: steady acceleration, speed-up and slow-down, constant speed, or the student's route.
   - Drag the checkpoints a and b. They take the arrow keys.
-  - The time slider, Play/Step or the car on its road set the moment.
+  - The time slider, the time control (play/pause, step back and forward by 0.1 s, slow/normal/fast) or the car on its road set the moment. Play at the end of the trip starts over.
   - A speed graph under the position graph draws the average speed as a level line over [a, b]; every c is where the speed curve meets it.
   - "Mark and check" judges a marked time, and "New challenge" builds a curved route.
   - The student's route may turn back, so a Rolle case (s(a) = s(b)) can be built.
