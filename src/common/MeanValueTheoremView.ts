@@ -5,6 +5,7 @@ import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import { Circle, DragListener, KeyboardDragListener, Line, Node, Rectangle } from "scenerystack/scenery";
 import { TimeControlNode } from "scenerystack/scenery-phet";
+import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../MeanValueTheoremColors.js";
 import { MAIN_PLOT_HEIGHT, ROAD_WIDTH, SPEED_PLOT_HEIGHT } from "../MeanValueTheoremConstants.js";
@@ -101,7 +102,9 @@ export class MeanValueTheoremView extends LessonView {
     const names = manager.getScreenNames();
     const strings = manager.getLessonStrings();
     const drive = model.mode === "drive";
-    const summary = (drive ? manager.getDriveA11yStrings() : manager.getWhenItAppliesA11yStrings()).screenSummary;
+    const driveA11y = manager.getDriveA11yStrings();
+    const appliesA11y = manager.getWhenItAppliesA11yStrings();
+    const summary = (drive ? driveA11y : appliesA11y).screenSummary;
     const point = model.point;
     const dependencies = [
       model.graph,
@@ -207,12 +210,24 @@ export class MeanValueTheoremView extends LessonView {
       drive ? strings.routeStringProperty : strings.functionStringProperty,
       292,
     );
+    graphBox.accessibleHelpText = drive
+      ? driveA11y.controls.routeHelpTextStringProperty
+      : appliesA11y.controls.functionHelpTextStringProperty;
     const reveal = computed([model.reveal], () =>
       model.reveal.value ? strings.hideStringProperty.value : strings.revealStringProperty.value,
     );
+    const revealUtterance = new Utterance();
     const revealButton = button(reveal, () => {
       model.reveal.value = !model.reveal.value;
+      const responses = drive ? driveA11y.responses : appliesA11y.responses;
+      revealUtterance.alert = model.reveal.value
+        ? responses.matchesRevealedStringProperty
+        : responses.matchesHiddenStringProperty;
+      revealButton.addAccessibleContextResponse(revealUtterance);
     });
+    revealButton.accessibleHelpText = drive
+      ? driveA11y.controls.revealHelpTextStringProperty
+      : appliesA11y.controls.revealHelpTextStringProperty;
     let controls: Node;
     if (drive) {
       // Step buttons move by the same 0.1 s as before; the speed only scales Play.
@@ -233,34 +248,68 @@ export class MeanValueTheoremView extends LessonView {
           },
         },
       });
+      const markUtterance = new Utterance();
+      const markButton = button(strings.markStringProperty, () => {
+        model.timer.isPlayingProperty.value = false;
+        model.prediction.value = point.value;
+        markUtterance.alert = feedback.value;
+        markButton.addAccessibleContextResponse(markUtterance);
+      });
+      markButton.accessibleHelpText = driveA11y.controls.markHelpTextStringProperty;
+      const challengeUtterance = new Utterance({ alert: driveA11y.responses.newChallengeStringProperty });
+      const challengeButton = button(strings.newChallengeStringProperty, () => {
+        model.newChallenge();
+        challengeButton.addAccessibleContextResponse(challengeUtterance);
+      });
+      challengeButton.accessibleHelpText = driveA11y.controls.newChallengeHelpTextStringProperty;
       controls = column(
         graphBox,
         text(intervalReadout, 15, 292),
-        slider(strings.timeStringProperty, point, 0, tripDuration, 2, undefined, 0.05),
+        slider(
+          strings.timeStringProperty,
+          point,
+          0,
+          tripDuration,
+          2,
+          undefined,
+          0.05,
+          undefined,
+          driveA11y.controls.timeHelpTextStringProperty,
+        ),
         timeControl,
         text(valueReadout, 15),
         text(averageReadout, 16, 292, true),
         text(slopeReadout, 15),
-        row(
-          button(strings.markStringProperty, () => {
-            model.timer.isPlayingProperty.value = false;
-            model.prediction.value = point.value;
-          }),
-          button(strings.newChallengeStringProperty, () => model.newChallenge()),
-        ),
+        row(markButton, challengeButton),
         revealButton,
       );
     } else {
       // One slider serves every function: its track spans all windows, and the current one is enabled.
       const [low, high] = [-2.5, 8.5];
       const enabledRangeProperty = new DerivedProperty([model.graph], () => new Range(...model.current.domain));
+      const hypothesisUtterance = new Utterance();
       const guesses = (["applies", "continuity", "differentiability"] as const satisfies readonly Hypothesis[]).map(
-        (guess) =>
-          button(strings[`${guess}StringProperty`], () => {
+        (guess) => {
+          const guessButton = button(strings[`${guess}StringProperty`], () => {
             model.hypothesis.value = guess;
-          }),
+            hypothesisUtterance.alert = feedback.value;
+            guessButton.addAccessibleContextResponse(hypothesisUtterance);
+          });
+          guessButton.accessibleHelpText = appliesA11y.controls.hypothesisHelpTextStringProperty;
+          return guessButton;
+        },
       );
-      const xSlider = slider(strings.xStringProperty, point, low, high, 2, undefined, 0.05, enabledRangeProperty);
+      const xSlider = slider(
+        strings.xStringProperty,
+        point,
+        low,
+        high,
+        2,
+        undefined,
+        0.05,
+        enabledRangeProperty,
+        appliesA11y.controls.xHelpTextStringProperty,
+      );
       controls = column(
         graphBox,
         text(intervalReadout, 15, 292),
@@ -307,8 +356,8 @@ export class MeanValueTheoremView extends LessonView {
       drag: (x) => setPoint(this.plot.modelX(x)),
       readout: () => valueReadout.value,
     });
-    this.boundHandles = ([0, 1] as const).map((side) =>
-      this.plot.handle({
+    this.boundHandles = ([0, 1] as const).map((side) => {
+      const handle = this.plot.handle({
         fill: Colors.secondaryColorProperty,
         cursor: "ew-resize",
         drag: (x) => model.moveBound(side, this.plot.modelX(x)),
@@ -321,12 +370,16 @@ export class MeanValueTheoremView extends LessonView {
             model.moveBound(side, model.interval.value[side] + dx * BOUND_KEY_FRACTION * (high - low));
           },
         },
-      }),
-    );
+      });
+      handle.accessibleHelpText = drive
+        ? driveA11y.controls.boundHelpTextStringProperty
+        : appliesA11y.controls.boundHelpTextStringProperty;
+      return handle;
+    });
     // The custom route's interior points have no slider, so these grips take the keyboard too.
     this.knotHandles = drive
-      ? knotTimes.slice(1, -1).map((knotTime, i) =>
-          this.plot.handle({
+      ? knotTimes.slice(1, -1).map((knotTime, i) => {
+          const handle = this.plot.handle({
             fill: Colors.textColorProperty,
             cursor: "ns-resize",
             start: () => {
@@ -342,8 +395,10 @@ export class MeanValueTheoremView extends LessonView {
               direction: "upDown",
               step: (_dx, dy) => model.moveKnot(i + 1, (model.knots.value[i + 1] ?? 0) + dy * KNOT_KEY_STEP),
             },
-          }),
-        )
+          });
+          handle.accessibleHelpText = driveA11y.controls.knotHelpTextStringProperty;
+          return handle;
+        })
       : [];
     Multilink.multilink([localeProperty, ...dependencies], () => this.draw(model));
   }
@@ -370,6 +425,7 @@ export class MeanValueTheoremView extends LessonView {
       tagName: "div",
       focusable: true,
       accessibleName: strings.carHandleStringProperty,
+      accessibleHelpText: strings.moveCarHelpStringProperty,
       accessibleRoleDescription: "movable",
       children: [
         new Rectangle(-11, -6, 23, 16, { fill: Colors.accentColorProperty, cornerRadius: 3 }),

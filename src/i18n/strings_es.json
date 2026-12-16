@@ -10,6 +10,20 @@
         "playArea": "Una gráfica posición-tiempo con los puntos de control a y b, su secante y una tangente móvil, una gráfica de velocidad debajo y el coche en su carretera.",
         "controlArea": "Elige una ruta, arrastra los puntos de control, reproduce o arrastra el tiempo, marca un instante o revela todas las soluciones.",
         "interactionHint": "Encuentra un instante entre los puntos de control en que la velocidad iguala la velocidad media."
+      },
+      "controls": {
+        "routeHelpText": "Elegir un recorrido predefinido o seleccionar Tu ruta para arrastrar los puntos interiores.",
+        "timeHelpText": "Recorrer el tiempo del viaje para comparar la velocidad instantánea con la velocidad media.",
+        "markHelpText": "Marcar el tiempo actual y comprobar si la velocidad instantánea coincide con la velocidad media.",
+        "newChallengeHelpText": "Generar un nuevo reto con una ruta curva aleatoria.",
+        "revealHelpText": "Mostrar u ocultar todos los instantes interiores c donde la velocidad instantánea iguala la velocidad media.",
+        "boundHelpText": "Arrastrar o usar las flechas izquierda y derecha para mover este punto de control en el eje del tiempo.",
+        "knotHelpText": "Arrastrar o usar las flechas arriba y abajo para ajustar la posición de la ruta personalizada en este instante."
+      },
+      "responses": {
+        "newChallenge": "Nueva ruta de reto generada. Marca un instante en que la velocidad iguale la velocidad media.",
+        "matchesRevealed": "Valores coincidentes de c mostrados en las gráficas.",
+        "matchesHidden": "Valores coincidentes de c ocultos."
       }
     },
     "whenItApplies": {
@@ -17,6 +31,17 @@
         "playArea": "La gráfica de una función con los extremos a y b, su secante y una tangente, y la gráfica de f′ debajo.",
         "controlArea": "Elige una función, arrastra a y b, mueve x y decide qué hipótesis falla.",
         "interactionHint": "¿Cuándo puede fallar el teorema? Lleva a y b a ambos lados de una esquina, una cúspide, un salto o un polo."
+      },
+      "controls": {
+        "functionHelpText": "Elegir una función para comprobar si se cumplen las hipótesis del teorema del valor medio en [a, b].",
+        "xHelpText": "Mover x a lo largo del dominio para comparar la pendiente de la tangente f′(x) con la de la secante.",
+        "hypothesisHelpText": "Seleccionar qué hipótesis del teorema falla, si alguna, en el intervalo [a, b] actual.",
+        "revealHelpText": "Mostrar u ocultar todos los valores interiores c donde la tangente es paralela a la secante.",
+        "boundHelpText": "Arrastrar o usar las flechas izquierda y derecha para mover este extremo del intervalo a lo largo del eje x."
+      },
+      "responses": {
+        "matchesRevealed": "Valores coincidentes de c mostrados en las gráficas.",
+        "matchesHidden": "Valores coincidentes de c ocultos."
       }
     }
   },

@@ -238,10 +238,12 @@ export function slider(
   display = (x: number) => x,
   step?: number,
   enabledRangeProperty?: TReadOnlyProperty<Range>,
+  accessibleHelpText?: ReadOnlyProperty<string>,
 ): VBox {
   const caption = computed([label, value], () => `${label.value}  ${format(display(value.value), digits)}`);
   const control = new HSlider(value, new Range(min, max), {
     accessibleName: label,
+    ...(accessibleHelpText ? { accessibleHelpText } : {}),
     ...(enabledRangeProperty ? { enabledRangeProperty } : {}),
     pdomCreateAriaValueText: (current) => format(display(current ?? value.value), digits),
     trackSize: new Dimension2(245, 4),
