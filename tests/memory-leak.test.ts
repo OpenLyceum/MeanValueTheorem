@@ -9,7 +9,9 @@
  * tests below using forceGC().
  */
 
+import { StringProperty } from "scenerystack/axon";
 import { describe, expect, it, vi } from "vitest";
+import { Plot } from "../src/common/LessonView.js";
 import { MeanValueTheoremModel } from "../src/common/model/MeanValueTheoremModel.js";
 import { TimeModel } from "../src/common/TimeModel.js";
 import { DriveModel } from "../src/drive/model/DriveModel.js";
@@ -21,6 +23,16 @@ describeDisposalLeaks([
   { name: "TimeModel", create: () => new TimeModel(), idempotentDispose: true },
   { name: "DriveModel", create: () => new DriveModel() },
   { name: "WhenItAppliesModel", create: () => new WhenItAppliesModel() },
+  // PlotHandle is file-private in LessonView: Plot.handle() builds it (with the keyboard
+  // drag path) and dispose() detaches it from the plot.
+  {
+    name: "PlotHandle (via Plot.handle)",
+    create: () =>
+      new Plot(200, 150).handle({
+        drag: () => undefined,
+        keyboard: { name: new StringProperty("handle"), step: () => undefined },
+      }),
+  },
 ]);
 
 describe("composed TimeModel disposal", () => {
