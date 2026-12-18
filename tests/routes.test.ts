@@ -158,3 +158,27 @@ describe("drive clock", () => {
     }
   });
 });
+
+describe("predict, then reveal", () => {
+  it("opens the derivative graph once the student commits, and keeps it open while a and b move", () => {
+    const model = new MeanValueTheoremModel("when-it-applies");
+    expect(model.explored.value).toBe(false);
+    model.hypothesis.value = "applies";
+    expect(model.explored.value).toBe(true);
+    model.moveBound(1, model.interval.value[1] - 0.5);
+    expect(model.hypothesis.value).toBeNull();
+    expect(model.explored.value).toBe(true);
+    model.graph.value = "corner";
+    expect(model.explored.value).toBe(false);
+    model.dispose();
+  });
+
+  it("asks again for each new Drive challenge", () => {
+    const model = new MeanValueTheoremModel("drive");
+    model.prediction.value = 3;
+    expect(model.explored.value).toBe(true);
+    model.newChallenge();
+    expect(model.explored.value).toBe(false);
+    model.dispose();
+  });
+});

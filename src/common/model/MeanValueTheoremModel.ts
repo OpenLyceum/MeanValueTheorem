@@ -296,6 +296,12 @@ export class MeanValueTheoremModel implements TModel {
   public readonly hypothesis = new Property<Hypothesis | null>(null);
   public readonly knots = new Property<readonly number[]>(defaultKnots);
   public readonly challenge = new BooleanProperty(false);
+  /**
+   * True once the student has committed on this function: a marked time on Drive, an answer
+   * on When It Applies. The derivative graph and Reveal open then, and stay open while they
+   * move a and b; a new function or challenge closes them again.
+   */
+  public readonly explored = new BooleanProperty(false);
 
   public readonly mode: "drive" | "when-it-applies";
 
@@ -310,6 +316,7 @@ export class MeanValueTheoremModel implements TModel {
       this.prediction.reset();
       this.reveal.reset();
       this.hypothesis.reset();
+      this.explored.reset();
       this.timer.isPlayingProperty.value = false;
       const [a, b] = this.interval.value;
       // Off-centre, so the point does not start on a break in the middle of [a, b].
@@ -321,6 +328,13 @@ export class MeanValueTheoremModel implements TModel {
         this.timer.timeProperty.value = 0;
       }
     });
+    for (const answer of [this.prediction, this.hypothesis] as const) {
+      answer.link((value) => {
+        if (value !== null) {
+          this.explored.value = true;
+        }
+      });
+    }
     // A new interval asks a new question.
     this.interval.lazyLink(() => {
       this.prediction.reset();
@@ -409,6 +423,8 @@ export class MeanValueTheoremModel implements TModel {
     this.knots.value = knots;
     this.interval.value = [0, tripDuration];
     this.prediction.reset();
+    this.reveal.reset();
+    this.explored.reset();
     this.challenge.value = true;
   }
 
@@ -439,6 +455,7 @@ export class MeanValueTheoremModel implements TModel {
     this.hypothesis.reset();
     this.knots.reset();
     this.challenge.reset();
+    this.explored.reset();
   }
 
   public dispose(): void {
@@ -453,5 +470,6 @@ export class MeanValueTheoremModel implements TModel {
     this.hypothesis.dispose();
     this.knots.dispose();
     this.challenge.dispose();
+    this.explored.dispose();
   }
 }

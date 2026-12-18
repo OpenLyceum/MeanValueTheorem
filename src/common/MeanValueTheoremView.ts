@@ -9,6 +9,7 @@ import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../MeanValueTheoremColors.js";
 import { MAIN_PLOT_HEIGHT, ROAD_WIDTH, SPEED_PLOT_HEIGHT } from "../MeanValueTheoremConstants.js";
+import { GatedNode } from "./GatedNode.js";
 import {
   button,
   type Choice,
@@ -112,6 +113,7 @@ export class MeanValueTheoremView extends LessonView {
       point,
       model.prediction,
       model.reveal,
+      model.explored,
       model.hypothesis,
       model.knots,
       model.challenge,
@@ -225,6 +227,10 @@ export class MeanValueTheoremView extends LessonView {
         : responses.matchesHiddenStringProperty;
       revealButton.addAccessibleContextResponse(revealUtterance);
     });
+    // The c values answer the question, so Reveal opens only after the student commits.
+    model.explored.link((explored) => {
+      revealButton.enabled = explored;
+    });
     revealButton.accessibleHelpText = drive
       ? driveA11y.controls.revealHelpTextStringProperty
       : appliesA11y.controls.revealHelpTextStringProperty;
@@ -333,7 +339,11 @@ export class MeanValueTheoremView extends LessonView {
     this.finish(
       controls,
       column(
-        this.speedPlot,
+        new GatedNode(
+          this.speedPlot,
+          model.explored,
+          drive ? strings.gateSpeedStringProperty : strings.gateSlopeStringProperty,
+        ),
         ...(drive ? [this.makeRoad(model)] : []),
         row(secantLegend, tangentLegend, matchLegend),
         text(feedback, 15, this.notesWidth, true),

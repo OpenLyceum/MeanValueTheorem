@@ -96,6 +96,8 @@
     "right": "Right.",
     "wrong": "Not quite.",
     "boundA": "Checkpoint a",
-    "boundB": "Checkpoint b"
+    "boundB": "Checkpoint b",
+    "gateSpeed": "Predict first: mark a time when the speed equals the average. The speed graph appears once you do.",
+    "gateSlope": "Predict first: which hypothesis fails? The graph of f′ appears once you answer."
   }
 }

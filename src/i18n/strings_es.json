@@ -96,6 +96,8 @@
     "right": "Correcto.",
     "wrong": "No del todo.",
     "boundA": "Punto de control a",
-    "boundB": "Punto de control b"
+    "boundB": "Punto de control b",
+    "gateSpeed": "Predice primero: marca un instante en que la rapidez iguale el promedio. La gráfica de la rapidez aparece después.",
+    "gateSlope": "Predice primero: ¿qué hipótesis falla? La gráfica de f′ aparece cuando respondas."
   }
 }

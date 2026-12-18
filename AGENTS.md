@@ -27,6 +27,12 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 | `tests/routes.test.ts` | f′ against f, c values (two-root cubic, Rolle, constant), failing hypotheses, checkpoints, the custom route, the challenge |
 | `tests/browser/*.spec.ts` | Car keyboard path, preferences focus, hypothesis feedback following the interval |
 
+## Predict, then reveal
+
+The lower speed (or f′) graph and Reveal open once the student commits: a marked time on Drive, an answer on When It Applies (`model.explored`). They stay open while a and b move, until the function changes or a new challenge starts.
+
+`src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) is shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has it.
+
 ## Compliance carve-outs
 
 - `.github/workflows/ci.yml` enables Baton's browser regression job for the Chromium pilot.

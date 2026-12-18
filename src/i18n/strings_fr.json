@@ -96,6 +96,8 @@
     "right": "Exact.",
     "wrong": "Pas tout à fait.",
     "boundA": "Point de contrôle a",
-    "boundB": "Point de contrôle b"
+    "boundB": "Point de contrôle b",
+    "gateSpeed": "Prédisez d’abord : marquez un instant où la vitesse égale la moyenne. Le graphique de la vitesse apparaît ensuite.",
+    "gateSlope": "Prédisez d’abord : quelle hypothèse échoue ? Le graphique de f′ apparaît après votre réponse."
   }
 }
