@@ -4,50 +4,6 @@
     "drive": "Drive",
     "whenItApplies": "When It Applies"
   },
-  "a11y": {
-    "drive": {
-      "screenSummary": {
-        "playArea": "A position-time graph with checkpoints a and b, their secant and a moving tangent, a velocity graph below it, and the car on its road.",
-        "controlArea": "Choose a route, drag the checkpoints, play or drag the time, mark a time, or reveal every match.",
-        "interactionHint": "Find a time between the checkpoints when the car's velocity equals its average velocity."
-      },
-      "controls": {
-        "routeHelpText": "Choose a preset trip profile or select Your route to drag interior control points.",
-        "timeHelpText": "Scrub through the trip time to compare instantaneous velocity with average velocity.",
-        "markHelpText": "Mark the current time and check whether instantaneous velocity matches average velocity.",
-        "newChallengeHelpText": "Generate a new random curved route challenge.",
-        "revealHelpText": "Show or hide all interior times c where instantaneous velocity equals average velocity.",
-        "boundHelpText": "Drag or use the left and right arrow keys to move this checkpoint along the time axis.",
-        "knotHelpText": "Drag or use the up and down arrow keys to reshape the custom route at this time."
-      },
-      "responses": {
-        "newChallenge": "New challenge route generated. Mark a time where velocity equals average velocity.",
-        "matchesRevealed": "Matching values of c revealed on the graphs.",
-        "matchesHidden": "Matching values of c hidden."
-      }
-    },
-    "whenItApplies": {
-      "screenSummary": {
-        "playArea": "A function graph with endpoints a and b, their secant and a tangent, and the graph of f′ below it.",
-        "controlArea": "Choose a function, drag a and b, move x, and decide which hypothesis fails.",
-        "interactionHint": "When can the theorem fail? Move a and b across a corner, a cusp, a jump or a pole."
-      },
-      "controls": {
-        "functionHelpText": "Choose a function to test whether the Mean Value Theorem hypotheses hold on [a, b].",
-        "xHelpText": "Move x across the domain to compare the tangent slope f′(x) with the secant slope.",
-        "hypothesisHelpText": "Select which theorem hypothesis, if any, fails on the current interval [a, b].",
-        "revealHelpText": "Show or hide all interior values c where the tangent is parallel to the secant.",
-        "boundHelpText": "Drag or use the left and right arrow keys to move this interval endpoint along the x-axis."
-      },
-      "responses": {
-        "matchesRevealed": "Matching values of c revealed on the graphs.",
-        "matchesHidden": "Matching values of c hidden."
-      }
-    }
-  },
-  "preferences": {
-    "title": "Simulation"
-  },
   "lesson": {
     "route": "Route",
     "accelerating": "Steady acceleration",
@@ -99,5 +55,49 @@
     "boundB": "Checkpoint b",
     "gateSpeed": "Predict first: mark a time when the speed equals the average. The speed graph appears once you do.",
     "gateSlope": "Predict first: which hypothesis fails? The graph of f′ appears once you answer."
+  },
+  "a11y": {
+    "drive": {
+      "screenSummary": {
+        "playArea": "A position-time graph with checkpoints a and b, their secant and a moving tangent, a velocity graph below it, and the car on its road.",
+        "controlArea": "Choose a route, drag the checkpoints, play or drag the time, mark a time, or reveal every match.",
+        "interactionHint": "Find a time between the checkpoints when the car's velocity equals its average velocity."
+      },
+      "controls": {
+        "routeHelpText": "Choose a preset trip profile or select Your route to drag interior control points.",
+        "timeHelpText": "Scrub through the trip time to compare instantaneous velocity with average velocity.",
+        "markHelpText": "Mark the current time and check whether instantaneous velocity matches average velocity.",
+        "newChallengeHelpText": "Generate a new random curved route challenge.",
+        "revealHelpText": "Show or hide all interior times c where instantaneous velocity equals average velocity.",
+        "boundHelpText": "Drag or use the left and right arrow keys to move this checkpoint along the time axis.",
+        "knotHelpText": "Drag or use the up and down arrow keys to reshape the custom route at this time."
+      },
+      "responses": {
+        "newChallenge": "New challenge route generated. Mark a time where velocity equals average velocity.",
+        "matchesRevealed": "Matching values of c revealed on the graphs.",
+        "matchesHidden": "Matching values of c hidden."
+      }
+    },
+    "whenItApplies": {
+      "screenSummary": {
+        "playArea": "A function graph with endpoints a and b, their secant and a tangent, and the graph of f′ below it.",
+        "controlArea": "Choose a function, drag a and b, move x, and decide which hypothesis fails.",
+        "interactionHint": "When can the theorem fail? Move a and b across a corner, a cusp, a jump or a pole."
+      },
+      "controls": {
+        "functionHelpText": "Choose a function to test whether the Mean Value Theorem hypotheses hold on [a, b].",
+        "xHelpText": "Move x across the domain to compare the tangent slope f′(x) with the secant slope.",
+        "hypothesisHelpText": "Select which theorem hypothesis, if any, fails on the current interval [a, b].",
+        "revealHelpText": "Show or hide all interior values c where the tangent is parallel to the secant.",
+        "boundHelpText": "Drag or use the left and right arrow keys to move this interval endpoint along the x-axis."
+      },
+      "responses": {
+        "matchesRevealed": "Matching values of c revealed on the graphs.",
+        "matchesHidden": "Matching values of c hidden."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Simulation"
   }
 }
