@@ -4,50 +4,6 @@
     "drive": "Trajet",
     "whenItApplies": "Quand il s’applique"
   },
-  "a11y": {
-    "drive": {
-      "screenSummary": {
-        "playArea": "Un graphe position-temps avec les points de contrôle a et b, leur sécante et une tangente mobile, un graphe de vitesse algébrique dessous et la voiture sur sa route.",
-        "controlArea": "Choisissez un trajet, faites glisser les points de contrôle, lancez ou faites glisser le temps, marquez un instant ou révélez toutes les solutions.",
-        "interactionHint": "Trouvez un instant entre les points de contrôle où la vitesse algébrique égale sa moyenne."
-      },
-      "controls": {
-        "routeHelpText": "Choisir un trajet prédéfini ou sélectionner Votre trajet pour déplacer les points intérieurs.",
-        "timeHelpText": "Parcourir la durée du trajet pour comparer la vitesse algébrique instantanée à la vitesse moyenne.",
-        "markHelpText": "Marquer l’instant courant et vérifier si la vitesse instantanée égale la vitesse moyenne.",
-        "newChallengeHelpText": "Générer un nouveau défi avec un trajet courbe aléatoire.",
-        "revealHelpText": "Afficher ou masquer tous les instants intérieurs c où la vitesse instantanée égale la vitesse moyenne.",
-        "boundHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer ce point de contrôle le long de l’axe du temps.",
-        "knotHelpText": "Glisser ou utiliser les flèches haut et bas pour modifier la position du trajet personnalisé à cet instant."
-      },
-      "responses": {
-        "newChallenge": "Nouveau trajet de défi généré. Marquez un instant où la vitesse égale la vitesse moyenne.",
-        "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
-        "matchesHidden": "Valeurs correspondantes de c masquées."
-      }
-    },
-    "whenItApplies": {
-      "screenSummary": {
-        "playArea": "Le graphe d’une fonction avec les bornes a et b, leur sécante et une tangente, et le graphe de f′ dessous.",
-        "controlArea": "Choisissez une fonction, faites glisser a et b, déplacez x et décidez quelle hypothèse échoue.",
-        "interactionHint": "Quand le théorème peut-il échouer ? Faites passer a et b de part et d’autre d’un point anguleux, d’un rebroussement, d’un saut ou d’un pôle."
-      },
-      "controls": {
-        "functionHelpText": "Choisir une fonction pour tester si les hypothèses du théorème des accroissements finis tiennent sur [a, b].",
-        "xHelpText": "Déplacer x dans le domaine pour comparer la pente de la tangente f′(x) à celle de la sécante.",
-        "hypothesisHelpText": "Sélectionner l’hypothèse du théorème qui échoue, le cas échéant, sur l’intervalle [a, b] courant.",
-        "revealHelpText": "Afficher ou masquer toutes les valeurs intérieures c où la tangente est parallèle à la sécante.",
-        "boundHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer cette borne de l’intervalle sur l’axe x."
-      },
-      "responses": {
-        "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
-        "matchesHidden": "Valeurs correspondantes de c masquées."
-      }
-    }
-  },
-  "preferences": {
-    "title": "Simulation"
-  },
   "lesson": {
     "route": "Trajet",
     "accelerating": "Accélération constante",
@@ -99,5 +55,49 @@
     "boundB": "Point de contrôle b",
     "gateSpeed": "Prédisez d’abord : marquez un instant où la vitesse égale la moyenne. Le graphique de la vitesse apparaît ensuite.",
     "gateSlope": "Prédisez d’abord : quelle hypothèse échoue ? Le graphique de f′ apparaît après votre réponse."
+  },
+  "a11y": {
+    "drive": {
+      "screenSummary": {
+        "playArea": "Un graphe position-temps avec les points de contrôle a et b, leur sécante et une tangente mobile, un graphe de vitesse algébrique dessous et la voiture sur sa route.",
+        "controlArea": "Choisissez un trajet, faites glisser les points de contrôle, lancez ou faites glisser le temps, marquez un instant ou révélez toutes les solutions.",
+        "interactionHint": "Trouvez un instant entre les points de contrôle où la vitesse algébrique égale sa moyenne."
+      },
+      "controls": {
+        "routeHelpText": "Choisir un trajet prédéfini ou sélectionner Votre trajet pour déplacer les points intérieurs.",
+        "timeHelpText": "Parcourir la durée du trajet pour comparer la vitesse algébrique instantanée à la vitesse moyenne.",
+        "markHelpText": "Marquer l’instant courant et vérifier si la vitesse instantanée égale la vitesse moyenne.",
+        "newChallengeHelpText": "Générer un nouveau défi avec un trajet courbe aléatoire.",
+        "revealHelpText": "Afficher ou masquer tous les instants intérieurs c où la vitesse instantanée égale la vitesse moyenne.",
+        "boundHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer ce point de contrôle le long de l’axe du temps.",
+        "knotHelpText": "Glisser ou utiliser les flèches haut et bas pour modifier la position du trajet personnalisé à cet instant."
+      },
+      "responses": {
+        "newChallenge": "Nouveau trajet de défi généré. Marquez un instant où la vitesse égale la vitesse moyenne.",
+        "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
+        "matchesHidden": "Valeurs correspondantes de c masquées."
+      }
+    },
+    "whenItApplies": {
+      "screenSummary": {
+        "playArea": "Le graphe d’une fonction avec les bornes a et b, leur sécante et une tangente, et le graphe de f′ dessous.",
+        "controlArea": "Choisissez une fonction, faites glisser a et b, déplacez x et décidez quelle hypothèse échoue.",
+        "interactionHint": "Quand le théorème peut-il échouer ? Faites passer a et b de part et d’autre d’un point anguleux, d’un rebroussement, d’un saut ou d’un pôle."
+      },
+      "controls": {
+        "functionHelpText": "Choisir une fonction pour tester si les hypothèses du théorème des accroissements finis tiennent sur [a, b].",
+        "xHelpText": "Déplacer x dans le domaine pour comparer la pente de la tangente f′(x) à celle de la sécante.",
+        "hypothesisHelpText": "Sélectionner l’hypothèse du théorème qui échoue, le cas échéant, sur l’intervalle [a, b] courant.",
+        "revealHelpText": "Afficher ou masquer toutes les valeurs intérieures c où la tangente est parallèle à la sécante.",
+        "boundHelpText": "Glisser ou utiliser les flèches gauche et droite pour déplacer cette borne de l’intervalle sur l’axe x."
+      },
+      "responses": {
+        "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
+        "matchesHidden": "Valeurs correspondantes de c masquées."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Simulation"
   }
 }
