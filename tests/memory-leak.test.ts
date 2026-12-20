@@ -9,14 +9,22 @@
  * tests below using forceGC().
  */
 
-import { StringProperty } from "scenerystack/axon";
+import { BooleanProperty, StringProperty } from "scenerystack/axon";
+import { Rectangle } from "scenerystack/scenery";
 import { describe, expect, it, vi } from "vitest";
+import { GatedNode } from "../src/common/GatedNode.js";
 import { Plot } from "../src/common/LessonView.js";
 import { MeanValueTheoremModel } from "../src/common/model/MeanValueTheoremModel.js";
 import { TimeModel } from "../src/common/TimeModel.js";
 import { DriveModel } from "../src/drive/model/DriveModel.js";
+import MeanValueTheoremColors from "../src/MeanValueTheoremColors.js";
 import { WhenItAppliesModel } from "../src/when-it-applies/model/WhenItAppliesModel.js";
-import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
+import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
+
+/** Outlive every GatedNode instance, as scene and localized Properties do in the sim. */
+const gatedRevealedProperty = new BooleanProperty(false);
+const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
+const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
 
 describeDisposalLeaks([
   { name: "MeanValueTheoremModel", create: () => new MeanValueTheoremModel("drive") },
@@ -33,7 +41,29 @@ describeDisposalLeaks([
         keyboard: { name: new StringProperty("handle"), step: () => undefined },
       }),
   },
+  {
+    name: "GatedNode",
+    create: () => new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty),
+    keepAlive: () => [gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty],
+  },
 ]);
+
+describe("GatedNode listener cleanup", () => {
+  it("disposes internal placeholder, label, and border listeners on shared Properties", async () => {
+    await expectNoListenerGrowth(
+      [
+        gatedRevealedProperty,
+        gatedMessageProperty,
+        MeanValueTheoremColors.textColorProperty,
+        gatedEvidenceNode.boundsProperty,
+      ],
+      () => {
+        const node = new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty);
+        node.dispose();
+      },
+    );
+  });
+});
 
 describe("composed TimeModel disposal", () => {
   it("screen models dispose their owned timer", () => {

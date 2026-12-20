@@ -82,6 +82,9 @@ export class GatedNode extends Node {
     this.disposeGatedNode = () => {
       revealedProperty.unlink(show);
       evidence.boundsProperty.unlink(resize);
+      placeholder.dispose();
+      label.dispose();
+      box.dispose();
     };
   }
 
