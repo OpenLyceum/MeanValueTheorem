@@ -39,7 +39,7 @@ The lower speed (or f′) graph and Reveal open once the student commits: a mark
 
 ## Testing
 
-See the shared Vitest setup (`vitest.config.ts`, `tests/setup.ts`) and `tests/memory-leak.test.ts` for disposal coverage. Add sim-specific unit tests under `tests/` as physics and UI logic land.
+`tests/routes.test.ts` covers derivatives, `matches`, interval-aware `hypothesisOn`, custom Hermite splines and challenges; `tests/browser/*.spec.ts` (`npm run test:browser`, run in CI) covers car keyboard control and hypothesis feedback; `tests/memory-leak.test.ts` covers disposal. Details in [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Accessibility
 
