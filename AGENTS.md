@@ -23,6 +23,7 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 |---|---|
 | `src/common/model/MeanValueTheoremModel.ts` | `Graph` library (f, f′, window, default [a, b], breaks), `secantSlope`, `hypothesisOn`, `matches` (every c, by sign changes of f′ − slope), the custom Hermite route, model state |
 | `src/common/MeanValueTheoremView.ts` | Both screens: combo box, readouts, hypothesis buttons, main and f′ plots, road and car, handles |
+| `src/preferences/meanValueTheoremQueryParameters.ts` | Sim query parameters (`predictFirst`), the initial values of the Preferences → Simulation Properties |
 | `src/common/LessonView.ts` | Canonical Calculus I scaffold, kept identical with Limit Explorer, Riemann Sum Builder and Related Rates apart from the sim prefix. Its `Plot` takes a size, so this sim adds the f′ graph as a second `Plot`. |
 | `tests/routes.test.ts` | f′ against f, c values (two-root cubic, Rolle, constant), failing hypotheses, checkpoints, the custom route, the challenge |
 | `tests/browser/*.spec.ts` | Car keyboard path, preferences focus, hypothesis feedback following the interval |
@@ -30,6 +31,8 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 ## Predict, then reveal
 
 The lower speed (or f′) graph and Reveal open once the student commits: a marked time on Drive, an answer on When It Applies (`model.explored`). They stay open while a and b move, until the function changes or a new challenge starts.
+
+The `predictFirst` query parameter (default `true`) seeds `MeanValueTheoremPreferencesModel.predictFirstProperty`, a Preferences → Simulation checkbox. The view gates on `model.evidenceShownProperty` (`explored`, or always open when the preference is off), not on `explored` directly. Both screens take the preferences model as their first argument and pass it to their models.
 
 `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) is shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has it.
 

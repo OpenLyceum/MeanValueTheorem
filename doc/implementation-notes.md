@@ -35,6 +35,10 @@ routes, functions and tolerances are in [model.md](./model.md).
   placeholder until the student marks a time on Drive or picks a hypothesis on When It Applies.
   Once opened, `explored` stays true while `[a, b]` is dragged so the student can test neighboring
   intervals; changing the route/function or starting a new challenge closes the gate again.
+- **`predictFirst` can open the gate up front.** `model.evidenceShownProperty` is `explored`, or-ed
+  with the inverse of the predict-first preference when the screen passes the preferences model in.
+  The view gates the lower plot and **Reveal** on it, not on `explored`. Turning the preference back
+  on closes an unexplored gate live and clears `reveal`, since the c values sit behind it.
 - **Two grading tolerances on Drive (`MATCH_TOLERANCE = 0.1`, `MATCH_HALF_STEP = 0.025`).** On a
   steep custom spline `v(t)` can jump by more than `0.1 m/s` across a single `0.05 s` slider step,
   so a mark within half a time step (`0.025 s`) of an exact `c` still earns a `near` verdict when
@@ -46,6 +50,16 @@ routes, functions and tolerances are in [model.md](./model.md).
 - **Continuous car dragging across reversals.** When a custom route turns back and visits the same
   road position twice, dragging the car picks the time among 401 samples (snapped to `0.05 s`)
   nearest the current `timeProperty.value` so the car does not teleport between branches.
+
+## Query parameters and preferences
+
+Declared in `src/preferences/meanValueTheoremQueryParameters.ts`; the live copy is a Property on
+`MeanValueTheoremPreferencesModel`, with its control in Preferences → Simulation. `main.ts` passes
+the one preferences model to both screens, which hand it to their models.
+
+| Parameter | Type | Default | Effect |
+|---|---|---|---|
+| `predictFirst` | boolean | `true` | The speed (or `f′`) graph and **Reveal** wait for a marked time or a hypothesis answer. `?predictFirst=false` opens them from the start for a lecture demo or review; marking and answering still give feedback. Live. |
 
 ## Rendering
 
@@ -72,11 +86,12 @@ removes gated evidence from the PDOM until unlocked.
 
 - `tests/routes.test.ts` — analytic `f′` vs finite differences, `matches` (two-root cubic, Rolle's
   case, constant `"all"`, endpoint-only infinite slope on `√x`), interval-dependent `hypothesisOn`,
-  Fritsch–Butland spline continuity/no-overshoot, `newChallenge` and `explored` gating.
+  Fritsch–Butland spline continuity/no-overshoot, `newChallenge` and `explored` gating, and the
+  gate with `predictFirst` off and switched back on.
 - `tests/TimeModel.test.ts` — playback, speed multipliers, `advance`, `reset` and `dispose`.
 - `tests/memory-leak.test.ts` — WeakRef/GC disposal for `MeanValueTheoremModel`, `TimeModel`,
   `DriveModel` and `WhenItAppliesModel` (verifying `point === timer.timeProperty` on Drive is not
-  double-disposed).
+  double-disposed), and no listener growth on the long-lived `predictFirstProperty`.
 - `tests/browser/car-keyboard.spec.ts` and `tests/browser/when-it-applies.spec.ts`
   (`npm run test:browser`, enabled in CI) — car keyboard path, preferences focus and interval-aware
   hypothesis feedback.

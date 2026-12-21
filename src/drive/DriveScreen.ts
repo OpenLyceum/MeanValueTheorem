@@ -15,6 +15,7 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createDriveIcon } from "../common/MeanValueTheoremScreenIcons.js";
 import MeanValueTheoremColors from "../MeanValueTheoremColors.js";
+import type { MeanValueTheoremPreferencesModel } from "../preferences/MeanValueTheoremPreferencesModel.js";
 import { DriveModel } from "./model/DriveModel.js";
 import { DriveKeyboardHelpContent } from "./view/DriveKeyboardHelpContent.js";
 import { DriveScreenView } from "./view/DriveScreenView.js";
@@ -23,10 +24,10 @@ import { DriveScreenView } from "./view/DriveScreenView.js";
 type DriveScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class DriveScreen extends Screen<DriveModel, DriveScreenView> {
-  public constructor(options: DriveScreenOptions) {
+  public constructor(preferences: MeanValueTheoremPreferencesModel, options: DriveScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new DriveModel(),
+      () => new DriveModel(preferences),
       // View factory — receives the model instance
       (model) => new DriveScreenView(model),
       optionize<DriveScreenOptions, EmptySelfOptions, ScreenOptions>()(

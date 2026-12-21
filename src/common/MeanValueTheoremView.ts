@@ -114,6 +114,7 @@ export class MeanValueTheoremView extends LessonView {
       model.prediction,
       model.reveal,
       model.explored,
+      model.evidenceShownProperty,
       model.hypothesis,
       model.knots,
       model.challenge,
@@ -228,8 +229,8 @@ export class MeanValueTheoremView extends LessonView {
       revealButton.addAccessibleContextResponse(revealUtterance);
     });
     // The c values answer the question, so Reveal opens only after the student commits.
-    model.explored.link((explored) => {
-      revealButton.enabled = explored;
+    model.evidenceShownProperty.link((shown) => {
+      revealButton.enabled = shown;
     });
     revealButton.accessibleHelpText = drive
       ? driveA11y.controls.revealHelpTextStringProperty
@@ -341,7 +342,7 @@ export class MeanValueTheoremView extends LessonView {
       column(
         new GatedNode(
           this.speedPlot,
-          model.explored,
+          model.evidenceShownProperty,
           drive ? strings.gateSpeedStringProperty : strings.gateSlopeStringProperty,
         ),
         ...(drive ? [this.makeRoad(model)] : []),

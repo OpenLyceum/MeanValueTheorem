@@ -9,6 +9,7 @@ import {
   routes,
   secantSlope,
 } from "../src/common/model/MeanValueTheoremModel.js";
+import { MeanValueTheoremPreferencesModel } from "../src/preferences/MeanValueTheoremPreferencesModel.js";
 
 describe("graphs", () => {
   it("pairs every f with its derivative away from the breaks", () => {
@@ -180,5 +181,24 @@ describe("predict, then reveal", () => {
     model.newChallenge();
     expect(model.explored.value).toBe(false);
     model.dispose();
+  });
+  it("opens the evidence without a commitment when predictFirst is off, and closes it live", () => {
+    const preferences = new MeanValueTheoremPreferencesModel();
+    preferences.predictFirstProperty.value = false;
+    const model = new MeanValueTheoremModel("drive", preferences);
+    expect(model.explored.value).toBe(false);
+    expect(model.evidenceShownProperty.value).toBe(true);
+    model.reveal.value = true;
+    model.graph.value = "constant";
+    expect(model.evidenceShownProperty.value).toBe(true);
+    model.reveal.value = true;
+    preferences.predictFirstProperty.value = true;
+    expect(model.evidenceShownProperty.value).toBe(false);
+    expect(model.reveal.value).toBe(false);
+    model.prediction.value = 3;
+    expect(model.evidenceShownProperty.value).toBe(true);
+    model.dispose();
+    preferences.reset();
+    expect(preferences.predictFirstProperty.value).toBe(true);
   });
 });

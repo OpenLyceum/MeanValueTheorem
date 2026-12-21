@@ -15,6 +15,7 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createWhenItAppliesIcon } from "../common/MeanValueTheoremScreenIcons.js";
 import MeanValueTheoremColors from "../MeanValueTheoremColors.js";
+import type { MeanValueTheoremPreferencesModel } from "../preferences/MeanValueTheoremPreferencesModel.js";
 import { WhenItAppliesModel } from "./model/WhenItAppliesModel.js";
 import { WhenItAppliesKeyboardHelpContent } from "./view/WhenItAppliesKeyboardHelpContent.js";
 import { WhenItAppliesScreenView } from "./view/WhenItAppliesScreenView.js";
@@ -23,10 +24,10 @@ import { WhenItAppliesScreenView } from "./view/WhenItAppliesScreenView.js";
 type WhenItAppliesScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class WhenItAppliesScreen extends Screen<WhenItAppliesModel, WhenItAppliesScreenView> {
-  public constructor(options: WhenItAppliesScreenOptions) {
+  public constructor(preferences: MeanValueTheoremPreferencesModel, options: WhenItAppliesScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new WhenItAppliesModel(),
+      () => new WhenItAppliesModel(preferences),
       // View factory — receives the model instance
       (model) => new WhenItAppliesScreenView(model),
       optionize<WhenItAppliesScreenOptions, EmptySelfOptions, ScreenOptions>()(

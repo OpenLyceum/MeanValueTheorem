@@ -35,12 +35,12 @@ onReadyToLaunch(() => {
   const simPreferences = new MeanValueTheoremPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new DriveScreen({
+    new DriveScreen(simPreferences, {
       name: stringManager.getScreenNames().driveStringProperty,
       tandem: Tandem.ROOT.createTandem("driveScreen"),
       backgroundColorProperty: MeanValueTheoremColors.backgroundColorProperty,
     }),
-    new WhenItAppliesScreen({
+    new WhenItAppliesScreen(simPreferences, {
       name: stringManager.getScreenNames().whenItAppliesStringProperty,
       tandem: Tandem.ROOT.createTandem("whenItAppliesScreen"),
       backgroundColorProperty: MeanValueTheoremColors.backgroundColorProperty,

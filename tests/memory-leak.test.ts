@@ -18,6 +18,7 @@ import { MeanValueTheoremModel } from "../src/common/model/MeanValueTheoremModel
 import { TimeModel } from "../src/common/TimeModel.js";
 import { DriveModel } from "../src/drive/model/DriveModel.js";
 import MeanValueTheoremColors from "../src/MeanValueTheoremColors.js";
+import { MeanValueTheoremPreferencesModel } from "../src/preferences/MeanValueTheoremPreferencesModel.js";
 import { WhenItAppliesModel } from "../src/when-it-applies/model/WhenItAppliesModel.js";
 import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
 
@@ -25,12 +26,19 @@ import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryL
 const gatedRevealedProperty = new BooleanProperty(false);
 const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
 const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
+/** Outlives every screen model, as the sim's single preferences model does. */
+const preferences = new MeanValueTheoremPreferencesModel();
 
 describeDisposalLeaks([
   { name: "MeanValueTheoremModel", create: () => new MeanValueTheoremModel("drive") },
   { name: "TimeModel", create: () => new TimeModel(), idempotentDispose: true },
   { name: "DriveModel", create: () => new DriveModel() },
   { name: "WhenItAppliesModel", create: () => new WhenItAppliesModel() },
+  {
+    name: "DriveModel with preferences",
+    create: () => new DriveModel(preferences),
+    keepAlive: () => [preferences],
+  },
   // PlotHandle is file-private in LessonView: Plot.handle() builds it (with the keyboard
   // drag path) and dispose() detaches it from the plot.
   {
@@ -79,5 +87,13 @@ describe("composed TimeModel disposal", () => {
       model.dispose();
       expect(spy).toHaveBeenCalledOnce();
     }
+  });
+});
+
+describe("Preferences listener cleanup", () => {
+  it("unlinks the gate from the long-lived predictFirst preference", async () => {
+    await expectNoListenerGrowth([preferences.predictFirstProperty], () => {
+      new WhenItAppliesModel(preferences).dispose();
+    });
   });
 });

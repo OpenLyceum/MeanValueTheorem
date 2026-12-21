@@ -1,4 +1,4 @@
-import { BooleanProperty, NumberProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, NumberProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
 import { dotRandom, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import { TimeSpeed } from "scenerystack/scenery-phet";
@@ -13,6 +13,7 @@ import {
   tripDuration,
   tripLength,
 } from "../../MeanValueTheoremConstants.js";
+import type { MeanValueTheoremPreferencesModel } from "../../preferences/MeanValueTheoremPreferencesModel.js";
 import { TimeModel } from "../TimeModel.js";
 
 export {
@@ -302,11 +303,30 @@ export class MeanValueTheoremModel implements TModel {
    * move a and b; a new function or challenge closes them again.
    */
   public readonly explored = new BooleanProperty(false);
+  /**
+   * True when the derivative graph and Reveal are open: once the student has explored, or
+   * always when the predict-first preference is off.
+   */
+  public readonly evidenceShownProperty: TReadOnlyProperty<boolean>;
+  private readonly ownsEvidenceShown: boolean;
 
   public readonly mode: "drive" | "when-it-applies";
 
-  public constructor(mode: "drive" | "when-it-applies") {
+  public constructor(mode: "drive" | "when-it-applies", preferences?: MeanValueTheoremPreferencesModel) {
     this.mode = mode;
+    this.ownsEvidenceShown = preferences !== undefined;
+    this.evidenceShownProperty = preferences
+      ? new DerivedProperty(
+          [this.explored, preferences.predictFirstProperty],
+          (explored, predictFirst) => explored || !predictFirst,
+        )
+      : this.explored;
+    // Closing the gate hides the c values too, since Reveal is behind it.
+    this.evidenceShownProperty.lazyLink((shown) => {
+      if (!shown) {
+        this.reveal.value = false;
+      }
+    });
     const first = mode === "drive" ? "accelerating" : "cubic";
     this.graph = new Property<GraphId>(first);
     this.interval = new Property<readonly [number, number]>(graphFor(first).bounds);
@@ -459,6 +479,9 @@ export class MeanValueTheoremModel implements TModel {
   }
 
   public dispose(): void {
+    if (this.ownsEvidenceShown) {
+      this.evidenceShownProperty.dispose();
+    }
     this.timer.dispose();
     this.graph.dispose();
     this.interval.dispose();
