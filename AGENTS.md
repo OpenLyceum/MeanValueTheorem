@@ -21,12 +21,14 @@ Mean Value Theorem (`mean-value-theorem`) connects the secant over [a, b] with t
 
 | File | Purpose |
 |---|---|
-| `src/common/model/MeanValueTheoremModel.ts` | `Graph` library (f, f′, window, default [a, b], breaks), `secantSlope`, `hypothesisOn`, `matches` (every c, by sign changes of f′ − slope), the custom Hermite route, model state |
+| `src/common/model/MeanValueTheoremModel.ts` | `Graph` library (f, f′, window, default [a, b], breaks), `secantSlope`, `hypothesisOn`, `matches` (every c, by sign changes of f′ − slope, with straight stretches returned as `{ from, to }` runs), the custom Hermite route, model state |
+| `src/common/model/carDrag.ts` | Turns the pointer's distance along the road into a time, one leg at a time, so the car can be dragged through a reversal |
 | `src/common/MeanValueTheoremView.ts` | Both screens: combo box, readouts, hypothesis buttons, main and f′ plots, road and car, handles |
 | `src/preferences/meanValueTheoremQueryParameters.ts` | Sim query parameters (`predictFirst`), the initial values of the Preferences → Simulation Properties |
 | `src/common/LessonView.ts` | Canonical Calculus I scaffold, kept identical with Limit Explorer, Riemann Sum Builder and Related Rates apart from the sim prefix. Its `Plot` takes a size, so this sim adds the f′ graph as a second `Plot`. |
 | `tests/routes.test.ts` | f′ against f, c values (two-root cubic, Rolle, constant), failing hypotheses, checkpoints, the custom route, the challenge |
-| `tests/browser/*.spec.ts` | Car keyboard path, preferences focus, hypothesis feedback following the interval |
+| `tests/carDrag.test.ts` | Dragging the car through a reversal |
+| `tests/browser/*.spec.ts` | Car keyboard path, preferences focus, hypothesis feedback following the interval, Shift+arrow steps, spoken handle moves, French and Spanish text |
 
 ## Predict, then reveal
 

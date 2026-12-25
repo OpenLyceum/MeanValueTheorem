@@ -18,7 +18,7 @@ import {
   type ReadOnlyProperty,
   type TReadOnlyProperty,
 } from "scenerystack/axon";
-import { Bounds2, Dimension2, Range, roundSymmetric, Vector2 } from "scenerystack/dot";
+import { Bounds2, Dimension2, Range, roundSymmetric, toFixedNumber, Vector2 } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import {
@@ -44,6 +44,7 @@ import {
   RectangularRadioButton,
   RectangularRadioButtonGroup,
 } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import Colors from "../MeanValueTheoremColors.js";
 import { LAYOUT as layout, SCREEN_VIEW_MARGIN } from "../MeanValueTheoremConstants.js";
 import {
@@ -64,9 +65,16 @@ export function computed(properties: readonly TReadOnlyProperty<unknown>[], calc
   return DerivedProperty.deriveAny([localeProperty, ...properties], calculate);
 }
 
-/** @public */
+/**
+ * A localized number. Zero never carries a minus sign.
+ *
+ * @public
+ */
 export function format(value: number, digits = 2): string {
-  return new Intl.NumberFormat(localeProperty.value, { maximumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat(localeProperty.value, {
+    maximumFractionDigits: digits,
+    signDisplay: "negative",
+  }).format(value);
 }
 
 /** @public */
@@ -228,7 +236,16 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
-/** @public */
+/** The multiple of `step` nearest to x, free of the rounding error of `n * step` (0.15000000000000002). */
+function snapToStep(x: number, step: number): number {
+  return toFixedNumber(roundSymmetric(x / step) * step, 10);
+}
+
+/**
+ * A captioned slider. Values land on multiples of `step`, whether dragged or moved by any key.
+ *
+ * @public
+ */
 export function slider(
   label: ReadOnlyProperty<string>,
   value: NumberProperty,
@@ -240,6 +257,14 @@ export function slider(
   enabledRangeProperty?: TReadOnlyProperty<Range>,
   accessibleHelpText?: ReadOnlyProperty<string>,
 ): VBox {
+  const constrain = (x: number) => {
+    const enabledRange = enabledRangeProperty?.value;
+    if (!step || (enabledRange && (x === enabledRange.min || x === enabledRange.max))) {
+      return x;
+    }
+    const snapped = snapToStep(x, step);
+    return enabledRange ? enabledRange.constrainValue(snapped) : snapped;
+  };
   const caption = computed([label, value], () => `${label.value}  ${format(display(value.value), digits)}`);
   const control = new HSlider(value, new Range(min, max), {
     accessibleName: label,
@@ -253,15 +278,11 @@ export function slider(
     thumbTouchAreaYDilation: 7,
     ...(step
       ? {
-          constrainValue: (x: number) => {
-            const enabledRange = enabledRangeProperty?.value;
-            if (enabledRange && (x === enabledRange.min || x === enabledRange.max)) {
-              return x;
-            }
-            const snapped = roundSymmetric(x / step) * step;
-            return enabledRange ? enabledRange.constrainValue(snapped) : snapped;
-          },
+          constrainValue: constrain,
+          // Shift+arrow skips constrainValue, so the grid is applied to every key here too.
+          pdomMapValue: constrain,
           keyboardStep: step,
+          shiftKeyboardStep: step,
         }
       : {}),
   });
@@ -532,9 +553,19 @@ type HandleOptions = {
     direction?: "leftRight" | "upDown" | "both";
     step: (dx: number, dy: number) => void;
   };
+  // Spoken once a move by key or pointer settles, so holding a key down does not flood a screen reader.
+  response?: () => string;
   // Value label shown above the handle while it is hovered or dragged, read on each place().
   readout?: () => string;
 };
+
+/**
+ * How long (ms) a moved item must rest before its new value is announced. Longer than the 400 ms
+ * repeat of a held key, so a hold is announced when it ends.
+ *
+ * @public
+ */
+export const MOVE_RESPONSE_DELAY = 500;
 
 /**
  * Grab handle. By default it is pointer-only, because the quantity it moves also has an
@@ -584,6 +615,14 @@ class PlotHandle extends Node {
     this.touchArea = Shape.circle(0, 0, radius + 16);
     let offset = Vector2.ZERO;
     const local = (point: Vector2) => plot.globalToLocalPoint(point);
+    const utterance = new Utterance({ alertStableDelay: MOVE_RESPONSE_DELAY });
+    const announce = () => {
+      if (options.response) {
+        utterance.alert = options.response();
+        // Queued, so it follows anything the move itself announced instead of cutting it off.
+        this.addAccessibleContextResponse(utterance, "queue");
+      }
+    };
     this.listener = new DragListener({
       start: (event) => {
         offset = this.translation.minus(local(event.pointer.point));
@@ -593,7 +632,10 @@ class PlotHandle extends Node {
         const point = local(event.pointer.point).plus(offset);
         options.drag(Math.max(0, Math.min(this.plotWidth, point.x)), Math.max(0, Math.min(this.plotHeight, point.y)));
       },
-      end: () => options.end?.(),
+      end: () => {
+        options.end?.();
+        announce();
+      },
     });
     this.listener.isHighlightedProperty.link((highlighted) => {
       halo.opacity = highlighted ? 0.45 : 0.25;
@@ -611,7 +653,10 @@ class PlotHandle extends Node {
         dragDelta: 1,
         shiftDragDelta: 0.25,
         keyboardDragDirection: keyboard.direction ?? "both",
-        drag: (_event, listener) => keyboard.step(listener.modelDelta.x, -listener.modelDelta.y),
+        drag: (_event, listener) => {
+          keyboard.step(listener.modelDelta.x, -listener.modelDelta.y);
+          announce();
+        },
       });
       this.addInputListener(this.keyboardListener);
     }

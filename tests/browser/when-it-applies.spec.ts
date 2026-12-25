@@ -17,7 +17,7 @@ test("moving an endpoint across a corner changes the answer", async ({ page }) =
   await page.goto("/?screens=2&ea");
   const functionBox = page.getByRole("button", { name: /^Function/ });
   await functionBox.press("Enter");
-  await page.getByRole("option", { name: "f(x) = |x|" }).press("Enter");
+  await page.getByRole("option", { name: "f(x) = absolute value of x" }).press("Enter");
   await page.getByRole("button", { name: "Differentiability", exact: true }).press("Enter");
   await expect(verdict(page, /Right\. f is continuous, but it has a corner at x = 0/)).toBeAttached();
   const a = page.getByText("Checkpoint a", { exact: true });

@@ -8,8 +8,12 @@ Connect average and instantaneous speed to the Mean Value Theorem.
 
 ## Features
 
-- Drive three routes and compare the checkpoint secant with the instantaneous tangent.
-- Compare a smooth ride with a continuous position curve that has a corner.
+- **Drive:** follow a car along three preset routes or one you shape yourself, compare the checkpoint secant with
+  the moving tangent, and mark a time when the velocity equals the average. **New challenge** builds a random route.
+- **When It Applies:** move [a, b] on seven functions, including a corner, a cusp, a jump and a pole, and decide which
+  hypothesis of the theorem fails, if any.
+- Predict first: the velocity (or f′) graph and the values of c open once you commit to an answer. Turn this off in
+  Preferences or with `?predictFirst=false`.
 - English, Spanish, and French localization via `StringManager`
 - Default and projector color profiles
 - Progressive Web App (installable, offline-capable)

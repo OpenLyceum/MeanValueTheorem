@@ -12,7 +12,7 @@
     "corner": "a corner",
     "carHandle": "Car on the road",
     "moveCar": "Move the car",
-    "moveCarHelp": "Use Left and Right or A and D to move the car. Hold Shift for smaller steps.",
+    "moveCarHelp": "Use Right and Left, or D and A, to move the car forward and back through its trip. Hold Shift for smaller steps.",
     "time": "Time (s)",
     "position": "Position (m)",
     "speed": "Instantaneous velocity",
@@ -26,6 +26,7 @@
     "all": "Every c in (a, b) works.",
     "none": "No c works on this interval.",
     "matches": "Values of c",
+    "matchRun": "every c from {{from}} to {{to}}",
     "secant": "Secant slope",
     "tangent": "Tangent slope f′(x)",
     "conditions": "The theorem needs f continuous on [a, b] and differentiable on (a, b).",
@@ -75,7 +76,8 @@
       "responses": {
         "newChallenge": "New challenge route generated. Mark a time where velocity equals average velocity.",
         "matchesRevealed": "Matching values of c revealed on the graphs.",
-        "matchesHidden": "Matching values of c hidden."
+        "matchesHidden": "Matching values of c hidden.",
+        "markCleared": "Mark cleared. Mark a time again for the new interval."
       }
     },
     "whenItApplies": {
@@ -93,7 +95,17 @@
       },
       "responses": {
         "matchesRevealed": "Matching values of c revealed on the graphs.",
-        "matchesHidden": "Matching values of c hidden."
+        "matchesHidden": "Matching values of c hidden.",
+        "answerCleared": "Answer cleared. Decide again for the new interval."
+      },
+      "functionNames": {
+        "cubic": "f(x) = x cubed minus 3x",
+        "sine": "f(x) = sine of x",
+        "root": "f(x) = square root of x",
+        "corner": "f(x) = absolute value of x",
+        "cusp": "f(x) = x to the two-thirds power",
+        "jump": "f(x) = x for x less than 1, x plus 1 for x at least 1",
+        "pole": "f(x) = 1 over x"
       }
     }
   },

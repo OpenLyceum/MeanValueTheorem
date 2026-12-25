@@ -1,5 +1,5 @@
 import { DerivedProperty, Multilink } from "scenerystack/axon";
-import { Range, roundSymmetric } from "scenerystack/dot";
+import { Bounds2, Range, roundSymmetric, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
@@ -8,7 +8,7 @@ import { TimeControlNode } from "scenerystack/scenery-phet";
 import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../MeanValueTheoremColors.js";
-import { MAIN_PLOT_HEIGHT, ROAD_WIDTH, SPEED_PLOT_HEIGHT } from "../MeanValueTheoremConstants.js";
+import { MAIN_PLOT_HEIGHT, ROAD_WIDTH, SPEED_PLOT_HEIGHT, TIME_STEP } from "../MeanValueTheoremConstants.js";
 import { GatedNode } from "./GatedNode.js";
 import {
   button,
@@ -18,6 +18,7 @@ import {
   computed,
   format,
   LessonView,
+  MOVE_RESPONSE_DELAY,
   niceTicks,
   Plot,
   richText,
@@ -29,6 +30,7 @@ import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
 } from "./MeanValueTheoremButtonOptions.js";
+import { createCarDrag } from "./model/carDrag.js";
 import {
   functions,
   type Graph,
@@ -46,26 +48,35 @@ import {
 const KNOT_KEY_STEP = 4;
 // Each step button moves the clock this many seconds.
 const STEP_SECONDS = 0.1;
-const CAR_KEYBOARD_STEP_METRES = 4;
-// Each arrow-key press moves a checkpoint by this fraction of the window (Shift: a quarter).
+// Each arrow-key press moves the car this many seconds along its trip (Shift: one time step).
+const CAR_KEY_SECONDS = 0.25;
+// Each arrow-key press moves a checkpoint by this fraction of the window (Shift: a quarter), and at least one grid step.
 const BOUND_KEY_FRACTION = 0.025;
 type Handle = ReturnType<LessonView["plot"]["handle"]>;
 type Point = [number, number];
 
 /**
- * Samples f across the window as polylines, broken at undefined values, at the graph's breaks
- * and at jumps larger than `jump` (poles).
+ * Samples g (f or f′) across the window as polylines, broken at undefined values, at `breaks` and
+ * at jumps larger than `jump` (poles). `vertices` are sampled exactly, for the tip of a corner or cusp.
  */
-function pieces(g: (x: number) => number | null, graph: Graph, jump: number): Point[][] {
+function pieces(
+  g: (x: number) => number | null,
+  graph: Graph,
+  jump: number,
+  breaks: Graph["breaks"],
+  vertices: readonly number[] = [],
+): Point[][] {
   const [low, high] = graph.domain;
   const count = 600;
   const result: Point[][] = [];
   let current: Point[] = [];
-  for (let i = 0; i <= count; i++) {
-    const x = low + ((high - low) * i) / count;
+  const xs = Array.from({ length: count + 1 }, (_, i) => low + ((high - low) * i) / count);
+  xs.push(...vertices);
+  xs.sort((p, q) => p - q);
+  for (const x of xs) {
     const previous = current[current.length - 1];
     const y = g(x);
-    const crossed = previous && graph.breaks.some((b) => previous[0] < b.x && b.x <= x);
+    const crossed = previous && breaks.some((b) => previous[0] < b.x && b.x <= x);
     if (y === null || !Number.isFinite(y) || crossed || (previous && Math.abs(y - previous[1]) > jump)) {
       if (current.length > 1) {
         result.push(current);
@@ -123,7 +134,9 @@ export class MeanValueTheoremView extends LessonView {
     const unit = (value: string, suffix: string) => (drive ? `${value} ${suffix}` : value);
     const intervalReadout = computed([...dependencies], () => {
       const [a, b] = model.interval.value;
-      return `[a, b] = [${unit(format(a), "s")}, ${unit(format(b), "s")}]`;
+      // Where the decimal mark is a comma, a comma between the endpoints would be ambiguous.
+      const separator = format(0.5).includes(",") ? "; " : ", ";
+      return `[a, b] = [${unit(format(a), "s")}${separator}${unit(format(b), "s")}]`;
     });
     const valueReadout = computed([...dependencies], () => {
       const y = model.current.f(point.value);
@@ -171,15 +184,22 @@ export class MeanValueTheoremView extends LessonView {
       if (result.length === 0) {
         return strings.noneStringProperty.value;
       }
-      return `${strings.matchesStringProperty.value}  ${result.map((c) => unit(format(c), "s")).join(" · ")}`;
+      return `${strings.matchesStringProperty.value}  ${result
+        .map((match) =>
+          typeof match === "number"
+            ? unit(format(match), "s")
+            : StringUtils.fillIn(strings.matchRunStringProperty.value, {
+                from: format(match.from),
+                to: unit(format(match.to), "s"),
+              }),
+        )
+        .join(" · ")}`;
     });
-    const plain = (markup: string) =>
-      markup
-        .replace(/<sup>([^<]*)<\/sup>/g, "^$1")
-        .replace(/<[^>]+>/g, "")
-        .replace(/&lt;/g, "<");
+    // Functions are written with markup on screen, and named in words for a screen reader.
     const graphName = (id: GraphId) =>
-      drive ? strings[`${id as (typeof routes)[number]}StringProperty`].value : plain(graphFor(id).label);
+      drive
+        ? strings[`${id as (typeof routes)[number]}StringProperty`]
+        : appliesA11y.functionNames[`${id as (typeof functions)[number]}StringProperty`];
     super({
       title: drive ? names.driveStringProperty : names.whenItAppliesStringProperty,
       hint: summary.interactionHintStringProperty,
@@ -188,7 +208,7 @@ export class MeanValueTheoremView extends LessonView {
       plotHeight: MAIN_PLOT_HEIGHT,
       details: computed([...dependencies, feedback, solutions], () =>
         [
-          graphName(model.graph.value),
+          graphName(model.graph.value).value,
           intervalReadout.value,
           valueReadout.value,
           averageReadout.value,
@@ -204,7 +224,7 @@ export class MeanValueTheoremView extends LessonView {
     const choices: Choice<GraphId>[] = (drive ? routes : functions).map((id) => ({
       value: id,
       label: drive ? strings[`${id as (typeof routes)[number]}StringProperty`] : graphFor(id).label,
-      name: drive ? strings[`${id as (typeof routes)[number]}StringProperty`] : plain(graphFor(id).label),
+      name: graphName(id),
     }));
     const graphBox = comboBox(
       model.graph,
@@ -279,7 +299,7 @@ export class MeanValueTheoremView extends LessonView {
           tripDuration,
           2,
           undefined,
-          0.05,
+          TIME_STEP,
           undefined,
           driveA11y.controls.timeHelpTextStringProperty,
         ),
@@ -313,7 +333,7 @@ export class MeanValueTheoremView extends LessonView {
         high,
         2,
         undefined,
-        0.05,
+        TIME_STEP,
         enabledRangeProperty,
         appliesA11y.controls.xHelpTextStringProperty,
       );
@@ -345,7 +365,7 @@ export class MeanValueTheoremView extends LessonView {
           model.evidenceShownProperty,
           drive ? strings.gateSpeedStringProperty : strings.gateSlopeStringProperty,
         ),
-        ...(drive ? [this.makeRoad(model)] : []),
+        ...(drive ? [this.makeRoad(model, () => `${valueReadout.value}. ${slopeReadout.value}`)] : []),
         row(secantLegend, tangentLegend, matchLegend),
         text(feedback, 15, this.notesWidth, true),
         text(solutions, 15, this.notesWidth),
@@ -367,18 +387,32 @@ export class MeanValueTheoremView extends LessonView {
       drag: (x) => setPoint(this.plot.modelX(x)),
       readout: () => valueReadout.value,
     });
+    const clearedUtterance = new Utterance({
+      alert: drive ? driveA11y.responses.markClearedStringProperty : appliesA11y.responses.answerClearedStringProperty,
+    });
     this.boundHandles = ([0, 1] as const).map((side) => {
+      // A new interval clears the mark or answer, which is only visible, so say it too.
+      const moving = (move: () => void) => {
+        const committed = () => model.prediction.value !== null || model.hypothesis.value !== null;
+        const before = committed();
+        move();
+        if (before && !committed()) {
+          handle.addAccessibleContextResponse(clearedUtterance);
+        }
+      };
+      const readout = () => `${side === 0 ? "a" : "b"} = ${format(model.interval.value[side])}`;
       const handle = this.plot.handle({
         fill: Colors.secondaryColorProperty,
         cursor: "ew-resize",
-        drag: (x) => model.moveBound(side, this.plot.modelX(x)),
-        readout: () => `${side === 0 ? "a" : "b"} = ${format(model.interval.value[side])}`,
+        drag: (x) => moving(() => model.moveBound(side, this.plot.modelX(x))),
+        readout,
+        response: () => `${readout()}. ${averageReadout.value}`,
         keyboard: {
           name: side === 0 ? strings.boundAStringProperty : strings.boundBStringProperty,
           direction: "leftRight",
           step: (dx) => {
             const [low, high] = model.current.domain;
-            model.moveBound(side, model.interval.value[side] + dx * BOUND_KEY_FRACTION * (high - low));
+            moving(() => model.stepBound(side, dx * BOUND_KEY_FRACTION * (high - low)));
           },
         },
       });
@@ -390,6 +424,7 @@ export class MeanValueTheoremView extends LessonView {
     // The custom route's interior points have no slider, so these grips take the keyboard too.
     this.knotHandles = drive
       ? knotTimes.slice(1, -1).map((knotTime, i) => {
+          const readout = () => `s(${format(knotTime)}) = ${format(model.knots.value[i + 1] ?? 0)} m`;
           const handle = this.plot.handle({
             fill: Colors.textColorProperty,
             cursor: "ns-resize",
@@ -397,7 +432,8 @@ export class MeanValueTheoremView extends LessonView {
               model.timer.isPlayingProperty.value = false;
             },
             drag: (_x, y) => model.moveKnot(i + 1, this.plot.modelY(y)),
-            readout: () => `s(${format(knotTime)}) = ${format(model.knots.value[i + 1] ?? 0)} m`,
+            readout,
+            response: () => `${readout()}. ${averageReadout.value}`,
             keyboard: {
               name: computed(
                 [strings.routePointStringProperty],
@@ -419,8 +455,8 @@ export class MeanValueTheoremView extends LessonView {
   private readonly boundHandles: Handle[];
   private readonly knotHandles: Handle[];
 
-  /** The car on its road, dragged or moved with the arrow keys by distance. */
-  private makeRoad(model: MeanValueTheoremModel): Node {
+  /** The car on its road, dragged by distance or moved through time with the arrow keys. */
+  private makeRoad(model: MeanValueTheoremModel, response: () => string): Node {
     const strings = StringManager.getInstance().getLessonStrings();
     const road = new Node();
     const width = ROAD_WIDTH;
@@ -446,46 +482,44 @@ export class MeanValueTheoremView extends LessonView {
       ],
     });
     road.addChild(vehicle);
+    // Fixed, so the car sticking out past an end of the road does not shift the layout.
+    road.localBounds = new Bounds2(7, 2, width + 7, 37);
     vehicle.cursor = "ew-resize";
     vehicle.touchArea = Shape.rect(-22, -20, 44, 44);
     vehicle.mouseArea = Shape.rect(-14, -13, 28, 28);
-    // The route may turn back, so a distance can be reached at several times: take the one
-    // nearest the current time.
-    const timeAt = (distance: number) => {
-      const f = model.current.f;
-      const now = model.timer.timeProperty.value;
-      let best = now;
-      let score = Number.POSITIVE_INFINITY;
-      for (let i = 0; i <= 400; i++) {
-        const t = (tripDuration * i) / 400;
-        const value = Math.abs((f(t) ?? 0) - distance) + 0.5 * Math.abs(t - now);
-        if (value < score) {
-          score = value;
-          best = t;
-        }
-      }
-      return roundSymmetric(20 * best) / 20;
+    const utterance = new Utterance({ alertStableDelay: MOVE_RESPONSE_DELAY });
+    const announce = () => {
+      utterance.alert = response();
+      vehicle.addAccessibleContextResponse(utterance);
     };
+    // Replaced at each grab: it follows the pointer along the route from the current time.
+    let timeAt = (_distance: number) => model.timer.timeProperty.value;
     let grabOffset = 0;
     const localX = (pointer: Parameters<Node["globalToLocalPoint"]>[0]) => road.globalToLocalPoint(pointer).x;
     const vehicleListener = new DragListener({
       start: (event) => {
         model.timer.isPlayingProperty.value = false;
         grabOffset = vehicle.x - localX(event.pointer.point);
+        const route = model.current;
+        timeAt = createCarDrag((t) => route.f(t) ?? 0, model.timer.timeProperty.value);
       },
       drag: (event) => {
         const distance = ((localX(event.pointer.point) + grabOffset - 12) * tripLength) / (width - 10);
         model.timer.timeProperty.value = timeAt(distance);
       },
+      end: announce,
     });
+    // The arrow keys step time, not distance, so they carry the car through a reversal.
     const keyboardListener = new KeyboardDragListener({
       keyboardDragDirection: "leftRight",
-      dragDelta: CAR_KEYBOARD_STEP_METRES,
-      shiftDragDelta: CAR_KEYBOARD_STEP_METRES / 4,
+      dragDelta: CAR_KEY_SECONDS,
+      shiftDragDelta: TIME_STEP,
       drag: (_event, listener) => {
         model.timer.isPlayingProperty.value = false;
-        const here = model.current.f(model.timer.timeProperty.value) ?? 0;
-        model.timer.timeProperty.value = timeAt(here + listener.modelDelta.x);
+        const time = model.timer.timeProperty.value + listener.modelDelta.x;
+        const snapped = toFixedNumber(roundSymmetric(time / TIME_STEP) * TIME_STEP, 2);
+        model.timer.timeProperty.value = Math.max(0, Math.min(tripDuration, snapped));
+        announce();
       },
     });
     vehicle.addInputListener(vehicleListener);
@@ -561,28 +595,14 @@ export class MeanValueTheoremView extends LessonView {
         [8, 5],
       );
     }
-    for (const piece of pieces(graph.f, graph, (top - bottom) * 0.6)) {
+    // f is continuous at a corner or cusp, so its curve runs through the tip.
+    const gaps = graph.breaks.filter(({ kind }) => kind === "jump" || kind === "pole");
+    const vertices = graph.breaks.filter(({ kind }) => kind === "corner" || kind === "cusp").map((tip) => tip.x);
+    for (const piece of pieces(graph.f, graph, (top - bottom) * 0.6, gaps, vertices)) {
       plot.line(piece);
     }
     this.markBreaks(graph, bottom, top);
-    if (model.reveal.value && average !== null) {
-      const result = model.solutions;
-      if (result !== "all") {
-        for (const c of result) {
-          const fc = graph.f(c) ?? 0;
-          const span = (high - low) * 0.12;
-          plot.line(
-            [
-              [c - span, fc - average * span],
-              [c + span, fc + average * span],
-            ],
-            Colors.quaternaryColorProperty,
-            3,
-          );
-          plot.point(c, fc, Colors.quaternaryColorProperty, false, 6);
-        }
-      }
-    }
+    this.drawMatches(model, graph);
     if (y !== null) {
       plot.line(
         [
@@ -619,6 +639,35 @@ export class MeanValueTheoremView extends LessonView {
       handle.visible &&= model.graph.value === "custom";
     });
     this.drawSpeed(model);
+  }
+
+  /** Once revealed, a short tangent and dot at each c, and a thick line along a stretch of them. */
+  private drawMatches(model: MeanValueTheoremModel, graph: Graph): void {
+    const plot = this.plot;
+    const average = model.average;
+    const result = model.reveal.value ? model.solutions : [];
+    if (average === null || result === "all") {
+      return;
+    }
+    const [low, high] = graph.domain;
+    const span = (high - low) * 0.12;
+    for (const c of result) {
+      const isRun = typeof c !== "number";
+      const [from, to] = isRun ? [c.from, c.to] : [c - span, c + span];
+      const touching = isRun ? c.from : c;
+      const y = graph.f(touching) ?? 0;
+      plot.line(
+        [
+          [from, y + average * (from - touching)],
+          [to, y + average * (to - touching)],
+        ],
+        Colors.quaternaryColorProperty,
+        isRun ? 6 : 3,
+      );
+      if (!isRun) {
+        plot.point(c, y, Colors.quaternaryColorProperty, false, 6);
+      }
+    }
   }
 
   /** Open and filled dots at a jump, and a dashed asymptote at a pole. */
@@ -666,15 +715,6 @@ export class MeanValueTheoremView extends LessonView {
     );
     plot.clear();
     if (average !== null) {
-      plot.line(
-        [
-          [low - pad, average],
-          [high + pad, average],
-        ],
-        Colors.secondaryColorProperty,
-        1,
-        [8, 5],
-      );
       plot.region(
         [
           [a, bottom],
@@ -684,8 +724,17 @@ export class MeanValueTheoremView extends LessonView {
         ],
         Colors.positiveFillColorProperty,
       );
+      plot.line(
+        [
+          [low - pad, average],
+          [high + pad, average],
+        ],
+        Colors.secondaryColorProperty,
+        1,
+        [8, 5],
+      );
     }
-    for (const piece of pieces(graph.df, graph, (top - bottom) * 0.6)) {
+    for (const piece of pieces(graph.df, graph, (top - bottom) * 0.6, graph.breaks)) {
       plot.line(piece, Colors.tertiaryColorProperty);
     }
     const x = model.point.value;
@@ -706,7 +755,18 @@ export class MeanValueTheoremView extends LessonView {
       const result = model.solutions;
       if (result !== "all") {
         for (const c of result) {
-          plot.point(c, average, Colors.quaternaryColorProperty, false, 5);
+          if (typeof c === "number") {
+            plot.point(c, average, Colors.quaternaryColorProperty, false, 5);
+          } else {
+            plot.line(
+              [
+                [c.from, average],
+                [c.to, average],
+              ],
+              Colors.quaternaryColorProperty,
+              6,
+            );
+          }
         }
       }
     }

@@ -140,6 +140,145 @@ describe("model", () => {
   });
 });
 
+describe("custom routes", () => {
+  it("keeps position and velocity continuous and never overshoots a knot", () => {
+    for (const knots of [
+      [0, 15, 35, 80, 100],
+      [0, 35, 75, 20, 100],
+      [0, 90, 90, 5, 100],
+    ]) {
+      const graph = graphFor("custom", knots);
+      for (const [i, knot] of knots.entries()) {
+        const time = 2.5 * i;
+        expect(graph.f(time)).toBeCloseTo(knot, 9);
+        if (i > 0 && i < knots.length - 1) {
+          expect(graph.f(time - 1e-7)).toBeCloseTo(knot, 4);
+          expect(graph.df(time - 1e-7)).toBeCloseTo(graph.df(time) ?? Number.NaN, 4);
+        }
+        const next = knots[i + 1];
+        for (let k = 0; next !== undefined && k <= 50; k++) {
+          const y = graph.f(time + 0.05 * k) ?? Number.NaN;
+          expect(y).toBeGreaterThanOrEqual(Math.min(knot, next) - 1e-9);
+          expect(y).toBeLessThanOrEqual(Math.max(knot, next) + 1e-9);
+        }
+      }
+    }
+  });
+
+  it("reports a straight stretch at the average velocity as one run", () => {
+    const found = matches(graphFor("custom", [0, 25, 50, 90, 100]), 0, 10);
+    expect(found).not.toBe("all");
+    const runs = (found as readonly unknown[]).filter((match) => typeof match !== "number");
+    expect(runs).toEqual([{ from: 0, to: expect.closeTo(2.5, 3) }]);
+    expect(found.length).toBeLessThan(5);
+    // A stop is a run too, when the average is zero.
+    const rolle = matches(graphFor("custom", [0, 40, 40, 40, 100]), 2, 8.05);
+    expect(rolle.length).toBeLessThan(5);
+    expect(matches(graphFor("custom", [0, 40, 40, 40, 100]), 2.5, 7.5)).toBe("all");
+  });
+
+  it("gives every possible challenge route a short list of matches", () => {
+    for (let p = 5; p <= 95; p += 5) {
+      for (let q = p; q <= 95; q += 5) {
+        for (let r = q; r <= 95; r += 5) {
+          const found = matches(graphFor("custom", [0, p, q, r, 100]), 0, 10);
+          if (found !== "all") {
+            expect(found.length).toBeGreaterThan(0);
+            expect(found.length).toBeLessThan(6);
+          }
+        }
+      }
+    }
+  });
+
+  it("accepts a mark within half a time step of a match on a steep route", () => {
+    const model = new MeanValueTheoremModel("drive");
+    model.graph.value = "custom";
+    model.knots.value = [0, 5, 95, 95, 100];
+    const c = (model.solutions as readonly number[])[0] ?? Number.NaN;
+    model.prediction.value = c + 0.024;
+    expect(model.predictionResult()).toBe("near");
+    model.prediction.value = c + 0.05;
+    expect(model.predictionResult()).toBe("retry");
+    model.dispose();
+  });
+});
+
+describe("new challenge", () => {
+  it("starts each route from rest at zero, with no straight stretch at the average", () => {
+    const model = new MeanValueTheoremModel("drive");
+    for (let i = 0; i < 300; i++) {
+      model.timer.timeProperty.value = 7;
+      model.timer.isPlayingProperty.value = true;
+      model.newChallenge();
+      expect(model.timer.timeProperty.value).toBe(0);
+      expect(model.timer.isPlayingProperty.value).toBe(false);
+      expect((model.solutions as readonly unknown[]).every((match) => typeof match === "number")).toBe(true);
+    }
+    model.dispose();
+  });
+
+  it("ends when another route is chosen", () => {
+    const model = new MeanValueTheoremModel("drive");
+    model.newChallenge();
+    model.graph.value = "accelerating";
+    expect(model.challenge.value).toBe(false);
+    model.dispose();
+  });
+});
+
+describe("checkpoints", () => {
+  it("keep the answer when they are moved to where they already are", () => {
+    const model = new MeanValueTheoremModel("drive");
+    for (let i = 0; i <= 189; i++) {
+      model.moveBound(0, i * 0.05);
+      model.prediction.value = 9.9;
+      model.moveBound(0, model.interval.value[0]);
+      model.moveBound(0, i * 0.05 + 0.01);
+      expect(model.prediction.value).toBe(9.9);
+    }
+    model.dispose();
+  });
+
+  it("can return to π and reach 2π on the sine graph", () => {
+    const model = new MeanValueTheoremModel("when-it-applies");
+    model.graph.value = "sine";
+    model.moveBound(1, 3.5);
+    model.moveBound(1, Math.PI + 0.002);
+    expect(model.interval.value).toEqual([0, Math.PI]);
+    expect(model.average).toBeCloseTo(0, 12);
+    model.stepBound(1, 0.05);
+    expect(model.interval.value[1]).toBe(3.2);
+    model.stepBound(1, -0.05);
+    model.stepBound(1, -0.05);
+    expect(model.interval.value[1]).toBe(Math.PI);
+    model.stepBound(1, -0.01);
+    expect(model.interval.value[1]).toBe(3.1);
+    model.stepBound(1, 0.2);
+    expect(model.interval.value[1]).toBe(Math.PI);
+    model.moveBound(1, 6.28);
+    expect(model.interval.value[1]).toBe(2 * Math.PI);
+    expect(model.solutions).toHaveLength(2);
+    model.dispose();
+  });
+
+  it("move by every key press, and stay on the grid and apart", () => {
+    const model = new MeanValueTheoremModel("when-it-applies");
+    for (const id of functions) {
+      model.graph.value = id;
+      const [a, b] = model.interval.value;
+      model.stepBound(0, 0.01);
+      model.stepBound(1, -0.01);
+      expect(model.interval.value[0]).toBeGreaterThan(a);
+      expect(model.interval.value[1]).toBeLessThan(b);
+      model.stepBound(0, 100);
+      const [nextA, nextB] = model.interval.value;
+      expect(nextB - nextA).toBeGreaterThanOrEqual(0.5 - 1e-9);
+    }
+    model.dispose();
+  });
+});
+
 describe("drive clock", () => {
   it("steps back to zero, scales Play by the speed, and restarts at the end", () => {
     const model = new MeanValueTheoremModel("drive");

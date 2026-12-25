@@ -12,7 +12,7 @@
     "corner": "una esquina",
     "carHandle": "Coche en la carretera",
     "moveCar": "Mover el coche",
-    "moveCarHelp": "Usa Izquierda y Derecha o A y D para mover el coche. Mantén pulsada Mayús para dar pasos más pequeños.",
+    "moveCarHelp": "Usa Derecha e Izquierda, o D y A, para avanzar o retroceder el coche en su recorrido. Mantén pulsada Mayús para dar pasos más pequeños.",
     "time": "Tiempo (s)",
     "position": "Posición (m)",
     "speed": "Velocidad instantánea",
@@ -26,6 +26,7 @@
     "all": "Todo c en (a, b) funciona.",
     "none": "Ningún c funciona en este intervalo.",
     "matches": "Valores de c",
+    "matchRun": "todo c de {{from}} a {{to}}",
     "secant": "Pendiente de la secante",
     "tangent": "Pendiente de la tangente f′(x)",
     "conditions": "El teorema exige f continua en [a, b] y derivable en (a, b).",
@@ -39,9 +40,9 @@
     "near": "Hay una coincidencia a menos de medio paso de la marca.",
     "function": "Función",
     "x": "x",
-    "averageLine": "Secante entre puntos de control: velocidad media",
+    "averageLine": "Secante: velocidad media",
     "tangentLine": "Tangente",
-    "speedAxis": "Rapidez (m/s)",
+    "speedAxis": "Velocidad (m/s)",
     "applies": "Ninguna",
     "appliesExplanation": "Ambas hipótesis se cumplen en [a, b], así que algún c en (a, b) debe tener f′(c) igual a la pendiente de la secante.",
     "continuityExplanation": "f no es continua en x = {{x}}, dentro de [a, b].",
@@ -53,7 +54,7 @@
     "wrong": "No del todo.",
     "boundA": "Punto de control a",
     "boundB": "Punto de control b",
-    "gateSpeed": "Predice primero: marca un instante en que la rapidez iguale el promedio. La gráfica de la rapidez aparece después.",
+    "gateSpeed": "Predice primero: marca un instante en que la velocidad iguale la media. La gráfica de la velocidad aparece después.",
     "gateSlope": "Predice primero: ¿qué hipótesis falla? La gráfica de f′ aparece cuando respondas."
   },
   "a11y": {
@@ -75,7 +76,8 @@
       "responses": {
         "newChallenge": "Nueva ruta de reto generada. Marca un instante en que la velocidad iguale la velocidad media.",
         "matchesRevealed": "Valores coincidentes de c mostrados en las gráficas.",
-        "matchesHidden": "Valores coincidentes de c ocultos."
+        "matchesHidden": "Valores coincidentes de c ocultos.",
+        "markCleared": "Marca borrada. Vuelve a marcar un instante para el nuevo intervalo."
       }
     },
     "whenItApplies": {
@@ -93,7 +95,17 @@
       },
       "responses": {
         "matchesRevealed": "Valores coincidentes de c mostrados en las gráficas.",
-        "matchesHidden": "Valores coincidentes de c ocultos."
+        "matchesHidden": "Valores coincidentes de c ocultos.",
+        "answerCleared": "Respuesta borrada. Responde de nuevo para el nuevo intervalo."
+      },
+      "functionNames": {
+        "cubic": "f(x) = x al cubo menos 3x",
+        "sine": "f(x) = seno de x",
+        "root": "f(x) = raíz cuadrada de x",
+        "corner": "f(x) = valor absoluto de x",
+        "cusp": "f(x) = x elevado a dos tercios",
+        "jump": "f(x) = x si x es menor que 1, x más 1 si x es mayor o igual que 1",
+        "pole": "f(x) = 1 entre x"
       }
     }
   },

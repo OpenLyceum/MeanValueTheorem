@@ -77,6 +77,12 @@ export const MINIMUM_GAP = 0.5;
 /** Dragged checkpoints snap to multiples of this (s). */
 export const BOUND_STEP = 0.05;
 
+/** The time and x sliders, and a dragged car, land on multiples of this (s). */
+export const TIME_STEP = 0.05;
+
+/** f′ within this of the secant slope at neighbouring samples counts as equal to it throughout. */
+export const FLAT_TOLERANCE = 1e-9;
+
 /** Custom route knot times; ends stay fixed at 0 and tripDuration (s). */
 export const knotTimes = [0, 2.5, 5, 7.5, 10] as const;
 
@@ -99,6 +105,8 @@ MeanValueTheoremNamespace.register("MeanValueTheoremConstants", {
   MATCH_HALF_STEP,
   MINIMUM_GAP,
   BOUND_STEP,
+  TIME_STEP,
+  FLAT_TOLERANCE,
   knotTimes,
   KNOT_SPACING,
   DEFAULT_KNOTS,

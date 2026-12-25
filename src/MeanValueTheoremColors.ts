@@ -39,9 +39,10 @@ const MeanValueTheoremColors = {
     default: "#d7adfa",
     projector: "#6b21a8",
   }),
+  /** Band over [a, b] on the lower graph. Translucent, so the grid, axis and title show through. */
   positiveFillColorProperty: new ProfileColorProperty(MeanValueTheoremNamespace, "positiveFill", {
-    default: "#204859",
-    projector: "#c8e3ee",
+    default: "rgba(79, 195, 247, 0.22)",
+    projector: "rgba(0, 130, 200, 0.18)",
   }),
   negativeFillColorProperty: new ProfileColorProperty(MeanValueTheoremNamespace, "negativeFill", {
     default: "#594152",

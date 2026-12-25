@@ -34,9 +34,9 @@ On both screens a lower graph of \(f'\) (on Drive, the velocity \(v = s'\)) show
 - *near*: not within 0.1 m/s, but an exact \(c\) is within 0.025 s (half a time step) of \(t\) — on a steep custom route the velocity changes a lot between 0.05 s steps;
 - *retry*: otherwise, including a mark at or outside \(a\) or \(b\).
 
-**New challenge** switches to the student's route with three random inner knots from 5, 10, …, 95 m (sorted, so the car never turns back), redrawn until at least one knot is 15 m or more off the straight route \(25i\) m, and sets \([a, b] = [0, 10]\) s.
+**New challenge** switches to the student's route with three random inner knots from 5, 10, …, 95 m (sorted, so the car never turns back), redrawn until at least one knot is 15 m or more off the straight route \(25i\) m and no stretch runs straight at the average velocity, sets \([a, b] = [0, 10]\) s, and returns the clock to 0, stopped. Choosing another route ends the challenge.
 
-**Time:** slider in 0.05 s steps; play/pause, step back or forward 0.1 s, and Slow (0.25×), Normal (1×) or Fast (2×). Play at the end of the trip starts over. Dragging the car along the road sets the time.
+**Time:** slider in 0.05 s steps; play/pause, step back or forward 0.1 s, and Slow (0.25×), Normal (1×) or Fast (2×). Play at the end of the trip starts over. Dragging the car along the road sets the time: it waits at a turning point while the pointer is past it, and takes the next leg of the trip when the pointer comes back.
 
 ## When It Applies
 
@@ -61,15 +61,15 @@ The answer is judged against the current interval, so moving \(a\) or \(b\) past
 | Control | Screen | Range | Default | Step |
 |---|---|---|---|---|
 | Route / function | Drive / When It Applies | 4 / 7 | `accelerating` / \(x^3 - 3x\) | — |
-| \(a\), \(b\) | both | the window, \(b - a \ge 0.5\) | per graph | snapped to 0.05; arrow keys 2.5 % of the window (Shift a quarter of that) |
+| \(a\), \(b\) | both | the window, \(b - a \ge 0.5\) | per graph | snapped to 0.05, and to \(\pi\) and \(2\pi\) for \(\sin x\); arrow keys 2.5 % of the window (Shift a quarter of that), at least 0.05, stopping at \(\pi\) and \(2\pi\) |
 | Time \(t\) | Drive | \([0, 10]\) s | 0 | 0.05 s |
 | \(x\) | When It Applies | the window | 0.5; after a function change \(a + 0.3(b - a)\), rounded to 0.05 | 0.05 |
 | Inner knots | Drive (custom) | \([0, 100]\) m | 15, 35, 80 m | 1 m; arrow keys 4 m (Shift 1 m) |
-| Car on the road | Drive | the route | — | arrow keys 4 m (Shift 1 m) |
+| Car on the road | Drive | the route | — | arrow keys 0.25 s (Shift 0.05 s) |
 
 ## Finding every c
 
-\((a, b)\) is split at any break inside it; ends where \(f'\) is undefined (such as 0 for \(\sqrt{x}\)) are nudged inward by one rounding unit. \(g(x) = f'(x) - \text{slope}\) is sampled on 2000 subintervals in all, and each sign change is refined by 50 bisection steps. If there is no break and \(|g| < 10^{-9}\) at every sample, every point is a \(c\) (the constant route).
+\((a, b)\) is split at any break inside it; ends where \(f'\) is undefined (such as 0 for \(\sqrt{x}\)) are nudged inward by one rounding unit. \(g(x) = f'(x) - \text{slope}\) is sampled on 2000 subintervals in all, and each sign change is refined by 50 bisection steps. Where \(|g| < 10^{-9}\) at neighbouring samples, the whole stretch is one run of \(c\) values, with its ends found by bisection (a custom route with a straight stretch at the average velocity). If the run is all of \((a, b)\), every point is a \(c\) (the constant route).
 
 ## Simplifications and assumptions
 

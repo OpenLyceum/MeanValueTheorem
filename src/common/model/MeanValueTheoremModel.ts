@@ -5,6 +5,7 @@ import { TimeSpeed } from "scenerystack/scenery-phet";
 import {
   BOUND_STEP as boundStep,
   DEFAULT_KNOTS as defaultKnots,
+  FLAT_TOLERANCE,
   MATCH_HALF_STEP as halfStep,
   KNOT_SPACING as knotSpacing,
   MATCH_SAMPLES,
@@ -45,6 +46,8 @@ export type Graph = {
   readonly domain: readonly [number, number];
   readonly bounds: readonly [number, number];
   readonly breaks: readonly Break[];
+  /** Values off the 0.05 grid where a checkpoint may also rest, such as π. */
+  readonly snaps?: readonly number[];
 };
 
 /**
@@ -128,6 +131,7 @@ const library: Readonly<Record<Exclude<GraphId, "custom">, Graph>> = {
     domain: [-0.4, 6.7],
     bounds: [0, Math.PI],
     breaks: [],
+    snaps: [Math.PI, 2 * Math.PI],
   },
   root: {
     id: "root",
@@ -230,52 +234,103 @@ function bisectMatch(gap: (x: number) => number | null, low: number, high: numbe
   return left + (right - left) / 2;
 }
 
+/** A stretch of (a, b) where every point is a c. */
+type MatchRun = { readonly from: number; readonly to: number };
+/** One value of c, or a whole stretch of them. */
+type Match = number | MatchRun;
+/** f′ minus the secant slope, or null where f′ is undefined. */
+type Gap = (x: number) => number | null;
+
+const isFlat = (g: number | null | undefined) => typeof g === "number" && Math.abs(g) < FLAT_TOLERANCE;
+
+/** Where a flat run ends, between a flat point and the first sample beyond it. */
+function runEdge(gap: Gap, inside: number, outside: number): number {
+  let flat = inside;
+  let curved = outside;
+  for (let k = 0; k < 50; k++) {
+    const middle = (flat + curved) / 2;
+    if (isFlat(gap(middle))) {
+      flat = middle;
+    } else {
+      curved = middle;
+    }
+  }
+  return flat;
+}
+
+/** The root in the cell [low, high): at its start, or where the gap changes sign inside it. */
+function rootInCell(gap: Gap, low: number, high: number): number | null {
+  const gLow = gap(low);
+  const gHigh = gap(high);
+  if (gLow === 0) {
+    return low;
+  }
+  return gLow !== null && gHigh !== null && gLow * gHigh < 0 ? bisectMatch(gap, low, high, gLow) : null;
+}
+
+/** The matches in (from, to), which has no break inside it, on a grid of `count` cells. */
+function matchesBetweenBreaks(gap: Gap, from: number, to: number, count: number): Match[] {
+  // An end where f′ is undefined is nudged inward by one rounding unit.
+  const toward = (x: number, interior: number) =>
+    gap(x) === null ? x + Math.sign(interior - x) * Number.EPSILON * Math.max(1, Math.abs(x)) : x;
+  const start = toward(from, to);
+  const end = toward(to, from);
+  const sample = (i: number) => (i >= count ? end : start + ((end - start) * i) / count);
+  const flat = Array.from({ length: count + 1 }, (_, i) => isFlat(gap(sample(i))));
+  const flatCell = (i: number) => flat[i] === true && flat[i + 1] === true;
+  const found: Match[] = [];
+  for (let i = 0; i < count; i++) {
+    if (flatCell(i)) {
+      let last = i + 1;
+      while (flatCell(last)) {
+        last++;
+      }
+      found.push({
+        from: i === 0 ? from : runEdge(gap, sample(i), sample(i - 1)),
+        to: last === count ? to : runEdge(gap, sample(last), sample(last + 1)),
+      });
+      // Skip the cell after the run, which only leaves it: rounding there is not another root.
+      i = last;
+    } else if (!flatCell(i + 1)) {
+      // (A cell that leads into a run is skipped too.)
+      const root = rootInCell(gap, sample(i), sample(i + 1));
+      if (root !== null && from < root && root < to) {
+        found.push(root);
+      }
+    }
+  }
+  return found;
+}
+
 /**
  * The points c in (a, b) where f′(c) equals the secant slope, by sign changes on a fine grid,
- * skipping grid cells where f′ is undefined; "all" when f′ matches the slope everywhere.
+ * skipping grid cells where f′ is undefined. A stretch where f′ stays at the slope is returned as
+ * one run; "all" when that stretch is the whole interval.
  *
  * @internal Exported for unit tests; not part of the application API.
  */
-export function matches(graph: Graph, a: number, b: number): "all" | readonly number[] {
+export function matches(graph: Graph, a: number, b: number): "all" | readonly Match[] {
   const slope = secantSlope(graph, a, b);
   if (slope === null || a >= b) {
     return [];
   }
-  const gap = (x: number) => {
+  const gap: Gap = (x) => {
     const value = graph.df(x);
     return value === null || !Number.isFinite(value) ? null : value - slope;
   };
-  const found: number[] = [];
   const split = [a, ...graph.breaks.map(({ x }) => x).filter((x) => a < x && x < b), b].sort((x, y) => x - y);
-  let flat = split.length === 2;
-  const toward = (x: number, interior: number) =>
-    gap(x) === null ? x + Math.sign(interior - x) * Number.EPSILON * Math.max(1, Math.abs(x)) : x;
-  for (let part = 1; part < split.length; part++) {
-    const from = split[part - 1] ?? a;
-    const to = split[part] ?? b;
-    const start = toward(from, to);
-    const end = toward(to, from);
-    const count = Math.max(2, Math.ceil((MATCH_SAMPLES * (to - from)) / (b - a)));
-    let low = start;
-    let gLow = gap(low);
-    for (let i = 1; i <= count; i++) {
-      const high = i === count ? end : start + ((end - start) * i) / count;
-      const gHigh = gap(high);
-      flat &&= gHigh !== null && Math.abs(gHigh) < 1e-9;
-      const root =
-        gLow === 0
-          ? low
-          : gLow !== null && gHigh !== null && gLow * gHigh < 0
-            ? bisectMatch(gap, low, high, gLow)
-            : null;
-      if (root !== null && from < root && root < to) {
-        found.push(root);
-      }
-      low = high;
-      gLow = gHigh;
-    }
-  }
-  return flat ? "all" : found;
+  const found = split.slice(1).flatMap((to, i) => {
+    const from = split[i] ?? a;
+    return matchesBetweenBreaks(gap, from, to, Math.max(2, Math.ceil((MATCH_SAMPLES * (to - from)) / (b - a))));
+  });
+  const everywhere = found.some((match) => typeof match !== "number" && match.from === a && match.to === b);
+  return everywhere ? "all" : found;
+}
+
+/** The end of a checkpoint's allowed range nearest `limit` that is on the grid and not beyond it. */
+function gridLimit(limit: number, side: 0 | 1): number {
+  const steps = limit / boundStep;
+  return (side === 0 ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) * boundStep;
 }
 
 export class MeanValueTheoremModel implements TModel {
@@ -337,6 +392,7 @@ export class MeanValueTheoremModel implements TModel {
       this.reveal.reset();
       this.hypothesis.reset();
       this.explored.reset();
+      this.challenge.reset();
       this.timer.isPlayingProperty.value = false;
       const [a, b] = this.interval.value;
       // Off-centre, so the point does not start on a break in the middle of [a, b].
@@ -378,7 +434,7 @@ export class MeanValueTheoremModel implements TModel {
     return hypothesisOn(this.current, a, b);
   }
 
-  public get solutions(): "all" | readonly number[] {
+  public get solutions(): "all" | readonly Match[] {
     const [a, b] = this.interval.value;
     return matches(this.current, a, b);
   }
@@ -403,7 +459,13 @@ export class MeanValueTheoremModel implements TModel {
       return "close";
     }
     const exact = this.solutions;
-    return exact !== "all" && exact.some((time) => Math.abs(time - t) <= halfStep + 1e-9) ? "near" : "retry";
+    return exact !== "all" &&
+      exact.some((match) => {
+        const { from, to } = typeof match === "number" ? { from: match, to: match } : match;
+        return from - halfStep - 1e-9 <= t && t <= to + halfStep + 1e-9;
+      })
+      ? "near"
+      : "retry";
   }
 
   /** Moves an interior point of the custom route, kept on the road. */
@@ -422,29 +484,54 @@ export class MeanValueTheoremModel implements TModel {
   public moveBound(side: 0 | 1, x: number): void {
     const [low, high] = this.current.domain;
     const [a, b] = this.interval.value;
-    const snapped = roundSymmetric(x / boundStep) * boundStep;
-    const next: [number, number] =
+    const onGrid = roundSymmetric(x / boundStep) * boundStep;
+    const clamped =
       side === 0
-        ? [Math.max(low, Math.min(b - minimumGap, snapped)), b]
-        : [a, Math.min(high, Math.max(a + minimumGap, snapped))];
-    if (next[0] !== a || next[1] !== b) {
-      this.interval.value = [toFixedNumber(next[0], 2), toFixedNumber(next[1], 2)];
+        ? Math.max(low, Math.min(gridLimit(b - minimumGap, side), onGrid))
+        : Math.min(high, Math.max(gridLimit(a + minimumGap, side), onGrid));
+    // Round before comparing: 7 × 0.05 is not exactly 0.35, and an unmoved checkpoint keeps the answer.
+    let next = toFixedNumber(clamped, 2);
+    for (const snap of this.current.snaps ?? []) {
+      const allowed = side === 0 ? snap <= b - minimumGap : snap >= a + minimumGap;
+      if (allowed && Math.abs(snap - x) < Math.abs(next - x)) {
+        next = snap;
+      }
     }
+    if (next !== this.interval.value[side]) {
+      this.interval.value = side === 0 ? [next, b] : [a, next];
+    }
+  }
+
+  /** Moves a checkpoint by a key press: at least one grid step, stopping at a snap value on the way. */
+  public stepBound(side: 0 | 1, change: number): void {
+    const from = this.interval.value[side];
+    const to = from + Math.sign(change) * Math.max(boundStep, Math.abs(change));
+    const passed = (this.current.snaps ?? []).filter((snap) => (snap - from) * (snap - to) < 0);
+    const nearest = passed.sort((p, q) => Math.abs(p - from) - Math.abs(q - from))[0];
+    this.moveBound(side, nearest ?? to);
   }
 
   /** A random, visibly curved route: find a time when the velocity equals the average. */
   public newChallenge(): void {
     let knots: number[];
+    // A straight stretch at the average speed would make every time in it a match.
+    const hasRun = () => {
+      const found = matches(graphFor("custom", knots), 0, tripDuration);
+      return found === "all" || found.some((match) => typeof match !== "number");
+    };
     do {
       const inner = [0, 0, 0].map(() => 5 * dotRandom.nextIntBetween(1, 19)).sort((a, b) => a - b);
       knots = [0, ...inner, tripLength];
-    } while (Math.max(...knots.map((knot, i) => Math.abs(knot - 25 * i))) < 15);
+    } while (Math.max(...knots.map((knot, i) => Math.abs(knot - 25 * i))) < 15 || hasRun());
     this.graph.value = "custom";
     this.knots.value = knots;
     this.interval.value = [0, tripDuration];
     this.prediction.reset();
     this.reveal.reset();
     this.explored.reset();
+    this.timer.isPlayingProperty.value = false;
+    this.timer.timeProperty.value = 0;
+    // Last, because changing the graph clears it.
     this.challenge.value = true;
   }
 

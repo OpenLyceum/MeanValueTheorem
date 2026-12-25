@@ -13,7 +13,7 @@ routes, functions and tolerances are in [model.md](./model.md).
 
 - `src/common/model/MeanValueTheoremModel.ts`: route and function catalogs (`routes`, `functions`,
   `graphFor`), Fritsch–Butland monotone piecewise cubic Hermite spline with memoized knot slopes,
-  `secantSlope`, `hypothesisOn`, `matches` (2000-subinterval scan + 50-step bisection),
+  `secantSlope`, `hypothesisOn`, `matches` (2000-subinterval scan + 50-step bisection, straight stretches as runs),
   `MeanValueTheoremModel` (`explored`, `predictionResult`, `moveKnot`, `moveBound`,
   `newChallenge`, `stepOnce`, `step`) and composed `TimeModel` (`0.25×` / `1×` / `2×`).
 - `src/common/MeanValueTheoremView.ts`: shared `LessonView` subclass building the route/function
@@ -47,9 +47,14 @@ routes, functions and tolerances are in [model.md](./model.md).
   checked on the *current* `[a, b]` rather than hard-coded per function: moving `[a, b]` clear of
   a jump, pole, corner or cusp turns the function into a valid MVT case (and `[1, b]` on the
   right-continuous jump function is continuous).
-- **Continuous car dragging across reversals.** When a custom route turns back and visits the same
-  road position twice, dragging the car picks the time among 401 samples (snapped to `0.05 s`)
-  nearest the current `timeProperty.value` so the car does not teleport between branches.
+- **Continuous car dragging across reversals (`carDrag.ts`).** A route that turns back passes the
+  same place more than once, so distance alone does not give the time. `createCarDrag` splits the
+  trip into legs at the turning knots and tracks the leg the car is on: past a turning point the car
+  waits there, and it takes the next leg when the pointer comes back. The arrow keys step time
+  instead, which passes through a reversal unaided.
+- **Spoken moves.** Checkpoints, route points and the car announce their new value and the average
+  (or instantaneous) velocity `MOVE_RESPONSE_DELAY` after they come to rest. Moving a checkpoint also
+  says when it cleared a mark or an answer.
 
 ## Query parameters and preferences
 
@@ -67,7 +72,8 @@ the one preferences model to both screens, which hand it to their models.
   `[low − pad, high + pad]` and tick positions so `[a, b]`, the cursor at `t` or `x`, and revealed
   `c` markers line up between `f` and `f′`.
 - **Discontinuity splitting and outlier clamping.** `pieces()` breaks a 600-sample curve at
-  `null`/non-finite values, declared `Break` points, or jumps exceeding `60 %` of the vertical
+  `null`/non-finite values, declared `Break` points (for `f`, only jumps and poles, since it is
+  continuous at a corner or cusp), or jumps exceeding `60 %` of the vertical
   span; `markBreaks()` adds dashed pole asymptotes and open/filled jump dots. Near poles and cusps,
   vertical bounds use the 6th–94th sample percentiles (expanded to include endpoint values and the
   secant slope) so spikes do not flatten the rest of the curve.
@@ -76,7 +82,7 @@ the one preferences model to both screens, which hand it to their models.
 
 | Screen | Pointer | Keyboard |
 |---|---|---|
-| Drive | Drag on plot or `pointHandle` to scrub `t`; drag checkpoints `a`, `b`; drag 3 custom inner knots; drag car on road | Checkpoints `a`, `b` (`2.5 %` window, Shift quarter); custom knots (`4 m`, Shift `1 m`); focusable car (`4 m`, Shift `1 m`, documented by `CarKeyboardHelpSection`); Time slider, `TimeControlNode`, Mark & check, New challenge, Reveal |
+| Drive | Drag on plot or `pointHandle` to scrub `t`; drag checkpoints `a`, `b`; drag 3 custom inner knots; drag car on road | Checkpoints `a`, `b` (`2.5 %` window, Shift quarter); custom knots (`4 m`, Shift `1 m`); focusable car (`0.25 s`, Shift `0.05 s`, documented by `CarKeyboardHelpSection`); Time slider, `TimeControlNode`, Mark & check, New challenge, Reveal |
 | When It Applies | Drag on plot or `pointHandle` to move `x`; drag checkpoints `a`, `b` | Checkpoints `a`, `b`; dynamic-domain `x` slider (`enabledRangeProperty`); `Neither` / `Continuity` / `Differentiability` and Reveal buttons |
 
 `MeanValueTheoremScreenSummaryContent` announces live state and verdict feedback; `GatedNode`
@@ -86,12 +92,15 @@ removes gated evidence from the PDOM until unlocked.
 
 - `tests/routes.test.ts` — analytic `f′` vs finite differences, `matches` (two-root cubic, Rolle's
   case, constant `"all"`, endpoint-only infinite slope on `√x`), interval-dependent `hypothesisOn`,
-  Fritsch–Butland spline continuity/no-overshoot, `newChallenge` and `explored` gating, and the
+  Fritsch–Butland spline continuity/no-overshoot, straight stretches, the `near` verdict,
+  checkpoint snapping and key steps, `newChallenge` and `explored` gating, and the
   gate with `predictFirst` off and switched back on.
+- `tests/carDrag.test.ts` — dragging the car through reversals, both ways.
 - `tests/TimeModel.test.ts` — playback, speed multipliers, `advance`, `reset` and `dispose`.
 - `tests/memory-leak.test.ts` — WeakRef/GC disposal for `MeanValueTheoremModel`, `TimeModel`,
   `DriveModel` and `WhenItAppliesModel` (verifying `point === timer.timeProperty` on Drive is not
   double-disposed), and no listener growth on the long-lived `predictFirstProperty`.
 - `tests/browser/car-keyboard.spec.ts` and `tests/browser/when-it-applies.spec.ts`
-  (`npm run test:browser`, enabled in CI) — car keyboard path, preferences focus and interval-aware
-  hypothesis feedback.
+  (`npm run test:browser`, enabled in CI) — car keyboard path and reversal, preferences focus,
+  interval-aware hypothesis feedback, Shift+arrow steps, spoken handle moves, plot drawing order, and
+  the French and Spanish readouts.

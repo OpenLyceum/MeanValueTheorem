@@ -12,7 +12,7 @@
     "corner": "un point anguleux",
     "carHandle": "Voiture sur la route",
     "moveCar": "Déplacer la voiture",
-    "moveCarHelp": "Utilisez Gauche et Droite ou A et D pour déplacer la voiture. Maintenez Maj pour avancer par petits pas.",
+    "moveCarHelp": "Utilisez Droite et Gauche, ou D et A, pour faire avancer ou reculer la voiture dans son trajet. Maintenez Maj pour avancer par petits pas.",
     "time": "Temps (s)",
     "position": "Position (m)",
     "speed": "Vitesse algébrique instantanée",
@@ -26,6 +26,7 @@
     "all": "Tout c de (a, b) convient.",
     "none": "Aucun c ne convient sur cet intervalle.",
     "matches": "Valeurs de c",
+    "matchRun": "tout c de {{from}} à {{to}}",
     "secant": "Pente de la sécante",
     "tangent": "Pente de la tangente f′(x)",
     "conditions": "Le théorème exige f continue sur [a, b] et dérivable sur (a, b).",
@@ -39,7 +40,7 @@
     "near": "Une correspondance se trouve à moins d’un demi-pas de la marque.",
     "function": "Fonction",
     "x": "x",
-    "averageLine": "Sécante entre points de contrôle : vitesse algébrique moyenne",
+    "averageLine": "Sécante : vitesse moyenne",
     "tangentLine": "Tangente",
     "speedAxis": "Vitesse algébrique (m/s)",
     "applies": "Aucune",
@@ -75,7 +76,8 @@
       "responses": {
         "newChallenge": "Nouveau trajet de défi généré. Marquez un instant où la vitesse égale la vitesse moyenne.",
         "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
-        "matchesHidden": "Valeurs correspondantes de c masquées."
+        "matchesHidden": "Valeurs correspondantes de c masquées.",
+        "markCleared": "Marque effacée. Marquez de nouveau un instant pour le nouvel intervalle."
       }
     },
     "whenItApplies": {
@@ -93,7 +95,17 @@
       },
       "responses": {
         "matchesRevealed": "Valeurs correspondantes de c affichées sur les graphes.",
-        "matchesHidden": "Valeurs correspondantes de c masquées."
+        "matchesHidden": "Valeurs correspondantes de c masquées.",
+        "answerCleared": "Réponse effacée. Répondez de nouveau pour le nouvel intervalle."
+      },
+      "functionNames": {
+        "cubic": "f(x) = x au cube moins 3x",
+        "sine": "f(x) = sinus de x",
+        "root": "f(x) = racine carrée de x",
+        "corner": "f(x) = valeur absolue de x",
+        "cusp": "f(x) = x à la puissance deux tiers",
+        "jump": "f(x) = x si x est inférieur à 1, x plus 1 si x est supérieur ou égal à 1",
+        "pole": "f(x) = 1 sur x"
       }
     }
   },
